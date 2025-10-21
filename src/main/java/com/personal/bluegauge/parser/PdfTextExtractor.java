@@ -37,7 +37,7 @@ public class PdfTextExtractor {
         List<String[]> list = Arrays.stream(text.split("\n"))
                 .filter(row -> !row.isBlank())
                 .filter(row -> row.matches("^\\s*(?:\\d+\\s+)?(?:БДДР|БДИБР|БДЗБР).*\\d.*"))
-                .map(row -> row.split("\\s+"))
+                .map(row -> row.split("\\s"))
                 .peek(row -> System.out.println(Arrays.toString(row)))
                 .toList();
     }
