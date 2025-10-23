@@ -5,7 +5,7 @@ import org.junit.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class DamParserTest {
-    private final DamParser damParser = new DamParser();
+    private final DailyDamDataParser damParser = new DailyDamDataParser();
 
 //1 БДДР Искър 655,252 87,200 531,097 81,05% 443,897 67,74% 31,916 8,727 ↑
 //2 БДДР Бели Искър 15,080 1,400 9,727 64,50% 8,327 55,22% 6,336 5,000 ↑
@@ -63,19 +63,69 @@ public class DamParserTest {
 //52 БДИБР Розов кладенец 20,400 13,268 18,816 92,24% 5,548 27,20% ↓
 
     @Test
-    public void parsesFullInfoCorrect(){
+    public void parsesFullInfo(){
 
         String[] input ="1 БДДР Искър 655,252 87,200 531,097 81,05% 443,897 67,74% 31,916 8,727 ↑".split("\\s");
 
-        Dam dam = damParser.parseDam(input);
+        DailyDamData dam = damParser.parseDam(input);
 
-        assertEquals("БДДР", dam.getBasinAgency());
         assertEquals("Искър", dam.getName());
-        assertEquals(655252, dam.getFullVolume());
-        assertEquals(87200, dam.getDeadVolume());
         assertEquals(531097, dam.getPresentVolume());
         assertEquals(31916, dam.getInflow());
         assertEquals(8727, dam.getOutflow());
     }
 
+    @Test
+    public void parsesFullInfoWhenNumberMissing(){
+
+        String[] input ="  БДДР Искър 655,252 87,200 531,097 81,05% 443,897 67,74% 31,916 8,727 ↑".split("\\s");
+
+        DailyDamData dam = damParser.parseDam(input);
+
+        assertEquals("Искър", dam.getName());
+        assertEquals(531097, dam.getPresentVolume());
+        assertEquals(31916, dam.getInflow());
+        assertEquals(8727, dam.getOutflow());
+    }
+
+    @Test
+    public void parsesFullInfoWithLongName(){
+
+        String[] input ="1 БДИБР Голям Беглик-Широка поляна 86,091 7,242 77,314 89,80% 70,072 81,39% 2,980 0,798 ↑".split("\\s");
+
+
+        DailyDamData dam = damParser.parseDam(input);
+
+        assertEquals("Голям Беглик-Широка поляна", dam.getName());
+        assertEquals(77314, dam.getPresentVolume());
+        assertEquals(2980, dam.getInflow());
+        assertEquals(798, dam.getOutflow());
+    }
+
+    @Test
+    public void parsesWhenAlphabeticalInflux(){
+
+        String[] input ="51 БДИБР Овчарица 62,452 31,025 42,230 67,62% 11,205 17,94% не се получава ежедневна".split("\\s");
+
+
+        DailyDamData dam = damParser.parseDam(input);
+
+        assertEquals("Овчарица", dam.getName());
+        assertEquals(42230, dam.getPresentVolume());
+        assertNull(dam.getInflow());
+        assertNull(dam.getOutflow());
+    }
+
+    @Test
+    public void parsesWhenInfluxMissing(){
+
+        String[] input ="52 БДИБР Розов кладенец 20,400 13,268 18,816 92,24% 5,548 27,20% ↓".split("\\s");
+
+        DailyDamData dam = damParser.parseDam(input);
+
+        assertEquals("Розов кладенец", dam.getName());
+        assertEquals(18816, dam.getPresentVolume());
+        assertNull(dam.getInflow());
+        assertNull(dam.getOutflow());
+    }
 }

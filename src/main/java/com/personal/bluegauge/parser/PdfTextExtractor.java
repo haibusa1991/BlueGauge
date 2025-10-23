@@ -18,6 +18,7 @@ import java.util.List;
 public class PdfTextExtractor {
 
     private final ResourceLoader resourceLoader;
+    private final DailyDamDataParser damParser;
 
     @PostConstruct
     void init() throws IOException {
@@ -34,11 +35,11 @@ public class PdfTextExtractor {
         stripper.setEndPage(7);
 
         String text = stripper.getText(pdDocument);
-        List<String[]> list = Arrays.stream(text.split("\n"))
+        List<DailyDamData> list = Arrays.stream(text.split("\\R"))
                 .filter(row -> !row.isBlank())
-                .filter(row -> row.matches("^\\s*(?:\\d+\\s+)?(?:БДДР|БДИБР|БДЗБР).*\\d.*"))
+                .filter(row -> row.matches("^\\s*(?:\\d+\\s+)?(?:БДДР|БДИБР|БДЗБР|БДЧР).*\\d.*"))
                 .map(row -> row.split("\\s"))
-                .peek(row -> System.out.println(Arrays.toString(row)))
+                .map(damParser::parseDam)
                 .toList();
     }
 }
