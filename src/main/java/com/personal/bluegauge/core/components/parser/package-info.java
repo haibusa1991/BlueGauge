@@ -3,14 +3,14 @@
  *
  * <p>Overview:
  * This package provides a small pipeline to extract and parse dam reporting rows from
- * official daily bulletin PDF documents into domain objects ({@link com.personal.bluegauge.parser.DamData}).
+ * official daily bulletin PDF documents into domain objects ({@link com.personal.bluegauge.core.components.parser.DamData}).
  *
  * <p>Public types:
  * <ul>
- *   <li>{@link com.personal.bluegauge.parser.DamData} - POJO holding dam name, current volume, inflow and outflow.</li>
- *   <li>{@link com.personal.bluegauge.parser.DamDataExtractor} - Component that extracts plain text from specific PDF pages
+ *   <li>{@link com.personal.bluegauge.core.components.parser.DamData} - POJO holding dam name, current volume, inflow and outflow.</li>
+ *   <li>{@link com.personal.bluegauge.core.components.parser.DamDataExtractor} - Component that extracts plain text from specific PDF pages
  *       and filters rows matching the bulletin's dam lines.</li>
- *   <li>{@link com.personal.bluegauge.parser.DamDataParser} - Component that converts a tokenized row into a {@code DamData}
+ *   <li>{@link com.personal.bluegauge.core.components.parser.DamDataParser} - Component that converts a tokenized row into a {@code DamData}
  *       instance following the bulletin's column layout.</li>
  * </ul>
  *
@@ -44,4 +44,4 @@
  *
  * @since 1.0
  */
-package com.personal.bluegauge.parser;
+package com.personal.bluegauge.core.components.parser;

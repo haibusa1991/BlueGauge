@@ -1,4 +1,4 @@
-package com.personal.bluegauge.parser;
+package com.personal.bluegauge.core.components.parser;
 
 import org.springframework.stereotype.Component;
 
