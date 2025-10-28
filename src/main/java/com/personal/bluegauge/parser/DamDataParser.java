@@ -7,16 +7,16 @@ import java.util.Arrays;
 import java.util.List;
 
 @Component
-public class DailyDamDataParser {
+public class DamDataParser {
 
-    public DailyDamData parseDam(String[] rawInfo) {
+    public DamData parseDam(String[] rawInfo) {
         String[] sanitizedData = Arrays.stream(rawInfo)
                 .map(rawData -> rawData.replace(",", ""))
                 .map(rawData -> rawData.replace("%", ""))
                 .toArray(String[]::new);
 
         List<String> nameParts = new ArrayList<>();
-        Integer offset = 2; //offset starts from 2 because first two columns are ignored
+        int offset = 2; //offset starts from 2 because first two columns are ignored
 
         for (int i = offset; i < rawInfo.length; i++) {
             String column = sanitizedData[i];
@@ -33,7 +33,7 @@ public class DailyDamDataParser {
         Integer inflow = tryParseInteger(offset + 5 >= sanitizedData.length ? null : sanitizedData[offset + 5]);
         Integer outflow = tryParseInteger(offset + 6 >= sanitizedData.length ? null : sanitizedData[offset + 6]);
 
-        return DailyDamData.builder()
+        return DamData.builder()
                 .name(String.join(" ", nameParts))
                 .presentVolume(presentVolume)
                 .inflow(inflow)

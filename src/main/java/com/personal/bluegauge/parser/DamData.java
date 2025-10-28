@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class DailyDamData {
+public class DamData {
     private String name;
     private Integer presentVolume;
     private Integer inflow;

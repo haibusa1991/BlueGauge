@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 //https://www.moew.government.bg/static/media/ups/tiny/Daily%20Bulletin/04052020_Bulletin_Daily.pdf
-@FeignClient(name = "mosv-downloader", url="https://moew.government.bg/static/media/ups/tiny/Daily%20Bulletin")
+@FeignClient(name = "moew-downloader", url="https://moew.government.bg/static/media/ups/tiny/Daily%20Bulletin")
 public interface MoewClient {
 
     @GetMapping("/{day}{month}{year}_Bulletin_Daily.pdf")
