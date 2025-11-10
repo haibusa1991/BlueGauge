@@ -61,7 +61,7 @@ class Downloader:
 
 
 def main():
-    # Get target directory from command line, default to current directory
+    # Get target directory from processor line, default to current directory
     target_dir = sys.argv[1] if len(sys.argv) > 1 else "."
     log.info(f"Using target directory: {target_dir}")
 
