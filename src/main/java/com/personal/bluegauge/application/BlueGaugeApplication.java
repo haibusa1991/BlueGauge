@@ -2,10 +2,14 @@ package com.personal.bluegauge.application;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = "com.personal.bluegauge")
 @EnableFeignClients(basePackages = "com.personal.bluegauge")
+@EnableJpaRepositories(basePackages = "com.personal.bluegauge.persistence.repositories")
+@EntityScan(basePackages = "com.personal.bluegauge.persistence.entities")
 public class BlueGaugeApplication {
 
     public static void main(String[] args) {
