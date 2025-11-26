@@ -3,8 +3,22 @@ CREATE TABLE dams
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     basin_code   VARCHAR(8)   NOT NULL,
     name         VARCHAR(255) NOT NULL,
-    total_volume INT          NOT NULL,
+    total_volume INT          NOT NULL
+        CONSTRAINT total_volume_positive CHECK (total_volume > 0),
     dead_volume  INT          NOT NULL
+        CONSTRAINT dead_volume_positive CHECK (dead_volume > 0),
+        CONSTRAINT total_greater_than_dead CHECK (total_volume > dead_volume)
+);
+
+CREATE TABLE daily_dam_status
+(
+    id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    date    DATE NOT NULL,
+    level   INT  NOT NULL CONSTRAINT level_not_negative CHECK (level >= 0),
+    inflow  INT CONSTRAINT inflow_not_negative CHECK (inflow >= 0),
+    outflow INT CONSTRAINT outflow_not_negative CHECK (outflow >= 0),
+    dam_id  UUID
+        CONSTRAINT fk_daily_dam_status_dam REFERENCES dams (id) ON DELETE CASCADE
 );
 
 ALTER TABLE dams
@@ -68,19 +82,3 @@ ALTER TABLE dams
                                             'IVAYLOVGRAD',
                                             'OVCHARITSA',
                                             'ROZOV_KLADENETS'));
-
-CREATE TABLE dam_daily_data
-(
-    id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    date    DATE NOT NULL,
-    volume  INT  NOT NULL,
-    inflow  INT,
-    outflow INT,
-    dam_id  UUID
-);
-
-ALTER TABLE dam_daily_data
-    ADD CONSTRAINT fk_dam_daily_data_dam
-        FOREIGN KEY (dam_id)
-            REFERENCES dams (id)
-            ON DELETE CASCADE;

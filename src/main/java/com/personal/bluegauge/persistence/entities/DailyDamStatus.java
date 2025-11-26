@@ -11,13 +11,13 @@ import java.util.UUID;
 @Entity
 @Getter
 @NoArgsConstructor
-@Table(name = "dam_daily_data")
-public class DamDailyData {
+@Table(name = "daily_dam_status")
+public class DailyDamStatus {
 
     @Builder
-    public DamDailyData(LocalDate date, Integer volume, Integer inflow, Integer outflow) {
+    public DailyDamStatus(LocalDate date, Integer level, Integer inflow, Integer outflow) {
         this.date = date;
-        this.volume = volume;
+        this.level = level;
         this.inflow = inflow;
         this.outflow = outflow;
     }
@@ -29,8 +29,8 @@ public class DamDailyData {
     @Column(name="date", nullable = false)
     private LocalDate date;
 
-    @Column(name="volume", nullable = false)
-    private Integer volume;
+    @Column(name="level", nullable = false)
+    private Integer level;
 
     @Column(name="inflow")
     private Integer inflow;

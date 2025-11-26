@@ -15,16 +15,16 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
-public class deleteme implements ApplicationRunner {
+public class ParserAutoStart implements ApplicationRunner {
     private final DamDataExtractor damDataExtractor;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        DefaultResourceLoader loader = new DefaultResourceLoader();
-        File file = loader.getResource("classpath:bulletin.pdf").getFile();
-
-        PDDocument pdDocument = Loader.loadPDF(file);
-        List<DamData> dams = damDataExtractor.extract(pdDocument);
-        System.out.println();
+//        DefaultResourceLoader loader = new DefaultResourceLoader();
+//        File file = loader.getResource("classpath:bulletin.pdf").getFile();
+//
+//        PDDocument pdDocument = Loader.loadPDF(file);
+//        List<DamData> dams = damDataExtractor.extract(pdDocument);
+//        System.out.println();
     }
 }

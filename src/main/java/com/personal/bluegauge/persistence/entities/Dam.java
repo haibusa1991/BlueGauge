@@ -23,7 +23,7 @@ public class Dam {
         this.name = name;
         this.totalVolume = totalVolume;
         this.deadVolume = deadVolume;
-        dailyData = new ArrayList<>();
+        dailyDamsStatuses = new ArrayList<>();
     }
 
     @Id
@@ -46,9 +46,9 @@ public class Dam {
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "dam_id")
-    private List<DamDailyData> dailyData;
+    private List<DailyDamStatus> dailyDamsStatuses;
 
-    public boolean addDailyData(DamDailyData data) {
-        return this.dailyData.add(data);
+    public boolean addDailyDamStatus(DailyDamStatus status) {
+        return this.dailyDamsStatuses.add(status);
     }
 }
