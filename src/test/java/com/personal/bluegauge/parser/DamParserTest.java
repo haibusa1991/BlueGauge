@@ -2,7 +2,7 @@ package com.personal.bluegauge.parser;
 
 import com.personal.bluegauge.core.components.parser.DamData;
 import com.personal.bluegauge.core.components.parser.DamDataParser;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
