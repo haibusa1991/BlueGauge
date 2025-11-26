@@ -8,6 +8,9 @@ import java.util.List;
 
 @Component
 public class DamDataParser {
+//TODO
+//   - add handling for inflow/outflow < 1, e.g. 0,205
+//   - add handling for dams without number but daily data, e.g. БДИБР Белмекен-Чаира
 
     public DamData parseDam(String[] rawInfo) {
         String[] sanitizedData = Arrays.stream(rawInfo)

@@ -17,9 +17,9 @@ public class DamParserTest {
         DamData dam = damParser.parseDam(input);
 
         assertEquals("Искър", dam.getName());
-        assertEquals(531097, dam.getPresentVolume());
-        assertEquals(31916, dam.getInflow());
-        assertEquals(8727, dam.getOutflow());
+        assertEquals(531097000, dam.getPresentVolume());
+        assertEquals(31916000, dam.getInflow());
+        assertEquals(8727000, dam.getOutflow());
     }
 
     @Test
@@ -30,9 +30,9 @@ public class DamParserTest {
         DamData dam = damParser.parseDam(input);
 
         assertEquals("Искър", dam.getName());
-        assertEquals(531097, dam.getPresentVolume());
-        assertEquals(31916, dam.getInflow());
-        assertEquals(8727, dam.getOutflow());
+        assertEquals(531097000, dam.getPresentVolume());
+        assertEquals(31916000, dam.getInflow());
+        assertEquals(8727000, dam.getOutflow());
     }
 
     @Test
@@ -44,9 +44,9 @@ public class DamParserTest {
         DamData dam = damParser.parseDam(input);
 
         assertEquals("Голям Беглик-Широка поляна", dam.getName());
-        assertEquals(77314, dam.getPresentVolume());
-        assertEquals(2980, dam.getInflow());
-        assertEquals(798, dam.getOutflow());
+        assertEquals(77314000, dam.getPresentVolume());
+        assertEquals(2980000, dam.getInflow());
+        assertEquals(798000, dam.getOutflow());
     }
 
     @Test
@@ -58,7 +58,7 @@ public class DamParserTest {
         DamData dam = damParser.parseDam(input);
 
         assertEquals("Овчарица", dam.getName());
-        assertEquals(42230, dam.getPresentVolume());
+        assertEquals(42230000, dam.getPresentVolume());
         assertNull(dam.getInflow());
         assertNull(dam.getOutflow());
     }
@@ -71,7 +71,7 @@ public class DamParserTest {
         DamData dam = damParser.parseDam(input);
 
         assertEquals("Розов кладенец", dam.getName());
-        assertEquals(18816, dam.getPresentVolume());
+        assertEquals(18816000, dam.getPresentVolume());
         assertNull(dam.getInflow());
         assertNull(dam.getOutflow());
     }

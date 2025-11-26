@@ -1,0 +1,65 @@
+package com.personal.bluegauge.persistence.enumeration;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum DamName {
+    ISKAR("Искър"),
+    BELI_ISKAR("Бели Искър"),
+    SRECHENSKA_BARA("Среченска бара"),
+    HRISTO_SMIRNENSKI("Христо Смирненски"),
+    YOVKOVTSI("Йовковци"),
+    YASTREBINO("Ястребино"),
+    TICHA("Тича"),
+    KAMCHIA("Камчия"),
+    YASNA_POLYANA("Ясна поляна"),
+    ASENOVETS("Асеновец"),
+    BOROVITSA("Боровица"),
+    STUDENA("Студена"),
+    DYAKOVO("Дяково"),
+    KALIN("Калин"),
+    KARAGYOL("Карагьол"),
+    PANCHAREVO("Панчарево"),
+    OGNYANOVO("Огняново"),
+    KULA("Кула"),
+    RABISHA("Рабиша"),
+    OGOSTA("Огоста"),
+    SOPOT("Сопот"),
+    GORNI_DABNIK("Горни Дъбник"),
+    BELI_LOM("Бели Лом"),
+    SAEDINENIE("Съединение"),
+    GEORGI_TRAIKOV("Георги Трайков"),
+    POROY("Порой"),
+    AHELOY("Ахелой"),
+    ZHREBCHEVO("Жребчево"),
+    MALKO_SHARKOVO("Малко Шарково"),
+    DOMLYAN("Домлян"),
+    PYASACHNIK("Пясъчник"),
+    TOPOLNITSA("Тополница"),
+    TRAKIETS("Тракиец"),
+    PCHELINA("Пчелина"),
+    ALEXANDAR_STAMBOLIYSKI("Александър Стамболийски"),
+    KOPRINKA("Копринка"),
+    BELMEKEN_CHAIRA("Белмекен-Чаира"),
+    BELMEKEN("Белмекен"),
+    CHAIRA("Чаира"),
+    BOLYAM_BEGLIK_SHIROKA_POLYANA("Голям Беглик-Широка поляна"),
+    BOLYAM_BEGLIK("Голям Беглик"),
+    SHIROKA_POLYANA("Широка поляна"),
+    BEGLIKA("Беглика"),
+    TOSHKOV_CHARK("Тошков Чарк"),
+    BATAK("Батак"),
+    DOSPAT("Доспат"),
+    TSANKOV_KAMAK("Цанков камък"),
+    VACHA("Въча"),
+    KRICHIM("Кричим"),
+    KARDZHALI("Кърджали"),
+    STUDEN_KLADENETS("Студен кладенец"),
+    IVAYLOVGRAD("Ивайловград"),
+    OVCHARITSA("Овчарица"),
+    ROZOV_KLADENETS("Розов кладенец");
+
+    private final String localizedName;
+}
