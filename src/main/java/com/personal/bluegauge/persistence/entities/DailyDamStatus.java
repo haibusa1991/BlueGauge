@@ -38,4 +38,6 @@ public class DailyDamStatus {
     @Column(name="outflow")
     private Integer outflow;
 
+    @ManyToOne
+    private Dam dam;
 }

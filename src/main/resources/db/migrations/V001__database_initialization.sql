@@ -35,7 +35,7 @@ ALTER TABLE dams
                                             'YOVKOVTSI',
                                             'YASTREBINO',
                                             'TICHA',
-                                            'KAMCHIA',
+                                            'KAMCHIYA',
                                             'YASNA_POLYANA',
                                             'ASENOVETS',
                                             'BOROVITSA',
