@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAM_DATA;
 
 @RestController
@@ -22,10 +25,16 @@ public class DamDataController {
     private final GetDamData getDamData;
 
     @GetMapping(DAM_DATA)
-    public ResponseEntity<GetDamDataResult> getDamData(@RequestParam("name") String name) {
+    public ResponseEntity<GetDamDataResult> getDamData(
+            @RequestParam("damName") List<String> damName,
+            @RequestParam(value = "startDate") LocalDate startDate,
+            @RequestParam("endDate") LocalDate endDate) {
+
         GetDamDataInput input = GetDamDataInput
                 .builder()
-                .name(name)
+                .damName(damName)
+                .startDate(startDate)
+                .endDate(endDate)
                 .build();
 
         return resultHandler.handle(processorExecutor.execute(input, getDamData));

@@ -13,7 +13,7 @@ public enum DamName {
     YOVKOVTSI("Йовковци"),
     YASTREBINO("Ястребино"),
     TICHA("Тича"),
-    KAMCHIA("Камчия"),
+    KAMCHIYA("Камчия"),
     YASNA_POLYANA("Ясна поляна"),
     ASENOVETS("Асеновец"),
     BOROVITSA("Боровица"),

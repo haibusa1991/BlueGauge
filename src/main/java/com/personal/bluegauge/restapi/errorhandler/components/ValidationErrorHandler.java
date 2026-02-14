@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -14,25 +15,37 @@ import static com.personal.bluegauge.restapi.errorhandler.ApiErrorCodes.INPUT_CO
 @Component
 public class ValidationErrorHandler extends BaseErrorHandlerComponent {
 
-    @Override
-    public ProblemDetail handle(Throwable throwable) {
+	@Override
+	public ProblemDetail handle(Throwable throwable) {
 
-        if (!(throwable instanceof MethodArgumentNotValidException validationException)) {
-            return getNext().handle(throwable);
-        }
+		if (throwable instanceof MethodArgumentNotValidException validationException) {
 
-        List<String> errors = validationException
-                .getBindingResult()
-                .getAllErrors()
-                .stream()
-                .map(error -> error.unwrap(ConstraintViolation.class))
-                .map(violation -> violation.getPropertyPath().toString() + " " + violation.getMessage())
-                .toList();
+			List<String> errors = validationException
+					.getBindingResult()
+					.getAllErrors()
+					.stream()
+					.map(error -> error.unwrap(ConstraintViolation.class))
+					.map(violation -> violation.getPropertyPath().toString() + " " + violation.getMessage())
+					.toList();
 
-        ProblemDetail problemDetail = ProblemDetail
-                .forStatusAndDetail(HttpStatus.BAD_REQUEST, String.join("; ", errors));
-        problemDetail.setProperty(ERROR_CODE_LABEL, INPUT_CONSTRAINT_VIOLATION);
+			ProblemDetail problemDetail = ProblemDetail
+					.forStatusAndDetail(HttpStatus.BAD_REQUEST, String.join("; ", errors));
+			problemDetail.setProperty(ERROR_CODE_LABEL, INPUT_CONSTRAINT_VIOLATION);
 
-        return problemDetail;
-    }
+			return problemDetail;
+		}
+
+		if (throwable instanceof MethodArgumentTypeMismatchException validationException) {
+			String message = String.format("Field '%s' is wrong format", validationException.getPropertyName());
+
+
+			ProblemDetail problemDetail = ProblemDetail
+					.forStatusAndDetail(HttpStatus.BAD_REQUEST, message);
+			problemDetail.setProperty(ERROR_CODE_LABEL, INPUT_CONSTRAINT_VIOLATION);
+
+			return problemDetail;
+		}
+
+		return getNext().handle(throwable);
+	}
 }
