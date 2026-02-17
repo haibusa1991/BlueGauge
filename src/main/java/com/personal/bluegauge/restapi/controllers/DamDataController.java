@@ -1,42 +1,44 @@
 package com.personal.bluegauge.restapi.controllers;
 
-import com.personal.bluegauge.core.processorexecutor.ProcessorExecutor;
-import com.personal.bluegauge.restapi.ResultHandler;
-import com.personal.bluegauge.restapi.operations.v1.getdamdata.GetDamData;
-import com.personal.bluegauge.restapi.operations.v1.getdamdata.GetDamDataInput;
-import com.personal.bluegauge.restapi.operations.v1.getdamdata.GetDamDataResult;
+import com.personal.bluegauge.core.services.DamService;
+import com.personal.bluegauge.restapi.errorhandler.InputValidator;
+import com.personal.bluegauge.restapi.operations.v1.getdamdata.GetDamsLevelsInput;
+import com.personal.bluegauge.restapi.operations.v1.getdamdata.GetDamsLevelsResult;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
-import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAM_DATA;
+import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAM;
 
 @RestController
 @RequiredArgsConstructor
 public class DamDataController {
-    private final ResultHandler resultHandler;
-    private final ProcessorExecutor processorExecutor;
+	private final InputValidator validator;
 
-    private final GetDamData getDamData;
+	private final DamService damService;
 
-    @GetMapping(DAM_DATA)
-    public ResponseEntity<GetDamDataResult> getDamData(
-            @RequestParam("damName") List<String> damName,
-            @RequestParam(value = "startDate") LocalDate startDate,
-            @RequestParam("endDate") LocalDate endDate) {
+	@GetMapping(DAM)
+	public ResponseEntity<GetDamsLevelsResult> getDam(
+			@RequestParam("damName") List<String> damNames,
+			@RequestParam(value = "startDate") String startDate,
+			@RequestParam("endDate") String endDate) {
 
-        GetDamDataInput input = GetDamDataInput
-                .builder()
-                .damName(damName)
-                .startDate(startDate)
-                .endDate(endDate)
-                .build();
+		GetDamsLevelsInput input = GetDamsLevelsInput
+				.builder()
+				.damNames(damNames)
+				.startDate(startDate)
+				.endDate(endDate)
+				.build();
 
-        return resultHandler.handle(processorExecutor.execute(input, getDamData));
-    }
+		validator.validate(input);
+
+		return ResponseEntity.ok(damService.getDamsLevels(input));
+	}
 }

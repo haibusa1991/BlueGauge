@@ -1,15 +1,14 @@
 package com.personal.bluegauge.restapi.errorhandler.exceptions;
 
-import jakarta.validation.ConstraintViolation;
 import lombok.Getter;
 
-import java.util.Set;
+import java.util.Map;
 
 @Getter
 public class ValidationException extends RuntimeException {
-    private final Set<ConstraintViolation<?>> violations;
+	private final Map<String, String> violations;
 
-    public <T> ValidationException(Set<ConstraintViolation<T>> violations) {
-        this.violations = (Set<ConstraintViolation<?>>) (Set<?>) violations;
-    }
+	public ValidationException(Map<String, String> violations) {
+		this.violations = violations;
+	}
 }
