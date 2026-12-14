@@ -1,4 +1,7 @@
 import './assets/main.css'
+import "@fontsource-variable/source-sans-3";
+import "@fontsource-variable/source-code-pro";
+
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

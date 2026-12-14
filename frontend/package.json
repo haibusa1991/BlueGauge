@@ -16,7 +16,11 @@
     "format": "prettier --write --experimental-cli src"
   },
   "dependencies": {
+    "@fontsource-variable/source-code-pro": "^5.3.2",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@sit-onyx/icons": "^1.13.0",
     "pinia": "^4.1.0",
+    "sit-onyx": "^1.22.0",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },
