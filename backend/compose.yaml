@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: blueGauge
+      POSTGRES_USER: blueGauge
+      POSTGRES_PASSWORD: blueGauge
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:
