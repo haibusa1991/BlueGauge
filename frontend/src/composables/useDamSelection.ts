@@ -4,23 +4,12 @@ import type { InjectionKey } from 'vue'
 import { getDamCodes, getDamData } from '@/services/dams'
 import type { DamMeasurement } from '@/services/dams'
 
+import type { createPeriodSelection } from './usePeriodSelection'
+
 const storageKey = 'bluegauge.damCodes'
 const maxSelectedDams = 4
-const sofiaDateFormatter = new Intl.DateTimeFormat('en', {
-  timeZone: 'Europe/Sofia',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
 
 type CatalogueStatus = 'loading' | 'ready' | 'empty' | 'error'
-
-function getSofiaDate() {
-  const parts = sofiaDateFormatter.formatToParts(new Date())
-  const date = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-
-  return `${date.year}-${date.month}-${date.day}`
-}
 
 function restoreDamCodes(catalogue: string[]) {
   try {
@@ -40,7 +29,10 @@ function restoreDamCodes(catalogue: string[]) {
   return []
 }
 
-export function createDamSelection(showCatalogueError: () => void) {
+export function createDamSelection(
+  period: ReturnType<typeof createPeriodSelection>,
+  showCatalogueError: () => void,
+) {
   const catalogue = ref<string[]>([])
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
@@ -61,7 +53,10 @@ export function createDamSelection(showCatalogueError: () => void) {
       }
 
       const saved = restoreDamCodes(codes)
-      selectedCodes.value = saved.length ? saved : [firstDam]
+      const restored = saved.length > 0 && period.restore()
+      if (!restored) period.refreshToday()
+
+      selectedCodes.value = restored ? saved : [firstDam]
       catalogueStatus.value = 'ready'
     } catch {
       if (catalogueRequest.signal.aborted) return
@@ -93,30 +88,36 @@ export function createDamSelection(showCatalogueError: () => void) {
     }
 
     selectedCodes.value = [...codes]
-
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(codes))
-    } catch {
-      // The selection stays active for the session when storage is unavailable.
-    }
+    period.refreshToday()
   }
 
-  watch(selectedCodes, async (codes, _, onCleanup) => {
-    if (catalogueStatus.value !== 'ready') return
+  watch(
+    [selectedCodes, period.id, () => period.dates.value?.from, () => period.dates.value?.to],
+    async ([codes, , from, to], _, onCleanup) => {
+      if (catalogueStatus.value !== 'ready') return
 
-    const request = new AbortController()
-    onCleanup(() => request.abort())
-    measurements.value = {}
+      measurements.value = {}
+      if (!from || !to) return
 
-    try {
-      const today = getSofiaDate()
-      const data = await getDamData(codes, { from: today, to: today }, request.signal)
+      try {
+        period.persist()
+        window.localStorage.setItem(storageKey, JSON.stringify(codes))
+      } catch {
+        // The selections stay active for the session when storage is unavailable.
+      }
 
-      if (!request.signal.aborted) measurements.value = data
-    } catch {
-      // Measurements stay empty until the next successful request.
-    }
-  })
+      const request = new AbortController()
+      onCleanup(() => request.abort())
+
+      try {
+        const data = await getDamData(codes, { from, to }, request.signal)
+
+        if (!request.signal.aborted) measurements.value = data
+      } catch {
+        // Measurements stay empty until the next successful request.
+      }
+    },
+  )
 
   onScopeDispose(() => catalogueRequest.abort())
 
