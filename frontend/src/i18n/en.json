@@ -1,0 +1,8 @@
+{
+  "homeView": {
+    "heading": "Hello world!"
+  },
+  "preferences": {
+    "saveError": "Your preferences could not be saved."
+  }
+}

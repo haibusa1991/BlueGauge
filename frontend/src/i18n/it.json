@@ -1,0 +1,8 @@
+{
+  "homeView": {
+    "heading": "Ciao mondo"
+  },
+  "preferences": {
+    "saveError": "Non è stato possibile salvare le preferenze."
+  }
+}
