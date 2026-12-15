@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS;
 import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS_DATA;
+import static java.lang.Thread.sleep;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,7 +22,12 @@ public class MockDamController {
 
     @GetMapping(DAMS)
     public List<String> getDams() {
-        return mockDamService.getDamCodes();
+		try {
+			sleep(500);
+	    } catch (InterruptedException e) {
+			throw new RuntimeException(e);
+		}
+		return mockDamService.getDamCodes();
     }
 
     @GetMapping(DAMS_DATA)
@@ -30,6 +36,12 @@ public class MockDamController {
             @RequestParam("from") String from,
             @RequestParam("to") String to) {
         // The mock measurements are fixed for every requested date range.
-        return mockDamService.getDamData(damCodes);
+
+		try {
+			sleep(500);
+	    } catch (InterruptedException e) {
+			throw new RuntimeException(e);
+		}
+		return mockDamService.getDamData(damCodes);
     }
 }

@@ -1,8 +1,9 @@
 {
-  "homeView": {
-    "heading": "Hallo Welt"
-  },
   "preferences": {
     "saveError": "Die Einstellungen konnten nicht gespeichert werden."
+  },
+  "dams": {
+    "empty": "Keine Stauseen verfügbar.",
+    "catalogueError": "Etwas ist schiefgelaufen."
   }
 }

@@ -1,8 +1,9 @@
 {
-  "homeView": {
-    "heading": "Ciao mondo"
-  },
   "preferences": {
     "saveError": "Non è stato possibile salvare le preferenze."
+  },
+  "dams": {
+    "empty": "Nessuna diga disponibile.",
+    "catalogueError": "Qualcosa è andato storto."
   }
 }

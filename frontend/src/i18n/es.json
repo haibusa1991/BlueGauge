@@ -1,8 +1,9 @@
 {
-  "homeView": {
-    "heading": "Hola, mundo"
-  },
   "preferences": {
     "saveError": "No se pudieron guardar tus preferencias."
+  },
+  "dams": {
+    "empty": "No hay embalses disponibles.",
+    "catalogueError": "Algo salió mal."
   }
 }
