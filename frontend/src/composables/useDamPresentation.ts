@@ -32,7 +32,7 @@ export function useDamPresentation(
     return catalogue.value.map((code) => ({
       value: code,
       label: names[locale.value][code] ?? code,
-      disabled: selected.has(code) ? selected.size === 1 : selected.size === maxSelectedDams,
+      disabled: !selected.has(code) && selected.size >= maxSelectedDams,
     }))
   })
 

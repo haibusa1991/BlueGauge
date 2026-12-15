@@ -3,6 +3,8 @@
     "saveError": "Die Einstellungen konnten nicht gespeichert werden."
   },
   "dams": {
+    "waterFlowHeading": "Wasserstände und Durchfluss",
+    "selectionHeading": "Stauseen und Zeitraum auswählen",
     "empty": "Keine Stauseen verfügbar.",
     "catalogueError": "Etwas ist schiefgelaufen."
   }

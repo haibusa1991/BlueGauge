@@ -1,5 +1,7 @@
 {
   "label": "Dams",
   "listLabel": "Available dams",
+  "placeholder": "Choose dams to check",
+  "selectionRequired": "You need to select at least 1 dam",
   "counter": "{count} of {max} dams selected"
 }

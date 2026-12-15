@@ -1,5 +1,7 @@
 {
   "label": "Dighe",
   "listLabel": "Dighe disponibili",
+  "placeholder": "Scegli le dighe da controllare",
+  "selectionRequired": "Devi selezionare almeno 1 diga",
   "counter": "{count} di {max} dighe selezionate"
 }

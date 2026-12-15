@@ -3,6 +3,8 @@
     "saveError": "Your preferences could not be saved."
   },
   "dams": {
+    "waterFlowHeading": "Dam levels and water flow",
+    "selectionHeading": "Choose dams and time period",
     "empty": "No dams are available.",
     "catalogueError": "Something went wrong."
   }

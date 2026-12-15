@@ -38,6 +38,11 @@ provide(periodSelectionKey, periodSelection)
 
 <style scoped>
 .app-layout {
+  inline-size: 100%;
+}
+
+.app-layout :deep(.onyx-app__page) {
+  inline-size: 100%;
   max-inline-size: 1600px;
   margin-inline: auto;
 }

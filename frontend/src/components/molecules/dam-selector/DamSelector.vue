@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { OnyxSelect, OnyxTag } from 'sit-onyx'
 import type { SelectOption } from 'sit-onyx'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { Locale } from '@/i18n/languages'
 
@@ -26,6 +26,7 @@ const colourDot =
   '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="var(--dam-colour)" /></svg>'
 const messages = { bg, de, en, es, it }
 const labels = computed(() => messages[props.locale])
+const selectionChanged = ref(false)
 const selectedValues = computed(() => [...props.selectedCodes])
 const selectedDams = computed(() =>
   selectedValues.value.flatMap((code) => {
@@ -38,19 +39,23 @@ const counterLabel = computed(() =>
     .replace('{count}', String(selectedValues.value.length))
     .replace('{max}', String(props.maxSelectedDams)),
 )
+
+function updateSelection(codes: string[] | null | undefined) {
+  selectionChanged.value = true
+  emit('change', codes)
+}
 </script>
 
 <template>
   <div v-if="selectedDams.length" class="selected-dams" role="list">
-    <template v-for="{ value, label } in selectedDams" :key="value">
-      <OnyxTag
-        :label="label"
-        :icon="colourDot"
-        :style="{ '--dam-colour': colours[value] }"
-        role="listitem"
-      />
-      {{ ' ' }}
-    </template>
+    <OnyxTag
+      v-for="{ value, label } in selectedDams"
+      :key="value"
+      :label="label"
+      :icon="colourDot"
+      :style="{ '--dam-colour': colours[value] }"
+      role="listitem"
+    />
   </div>
   <OnyxSelect
     class="dam-selector"
@@ -58,11 +63,14 @@ const counterLabel = computed(() =>
     :options="options"
     :label="labels.label"
     :list-label="labels.listLabel"
+    :placeholder="labels.placeholder"
+    :error="selectedValues.length === 0 ? labels.selectionRequired : undefined"
+    :show-error="selectionChanged"
     :skeleton="skeleton"
     multiple
+    required
     keep-selection-order
-    hide-clear-icon
-    @update:model-value="emit('change', $event)"
+    @update:model-value="updateSelection"
   >
     <template #bottomRight>
       <span aria-hidden="true"> {{ selectedCodes.length }}/{{ maxSelectedDams }} </span>
@@ -70,3 +78,11 @@ const counterLabel = computed(() =>
     </template>
   </OnyxSelect>
 </template>
+
+<style scoped>
+.selected-dams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+</style>

@@ -16,17 +16,17 @@ function restoreDamCodes(catalogue: string[]) {
     const stored: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null')
 
     if (Array.isArray(stored)) {
+      if (stored.length === 0) return []
+
       const available = stored.filter(
         (code): code is string => typeof code === 'string' && catalogue.includes(code),
       )
 
-      return [...new Set(available)].slice(0, maxSelectedDams)
+      if (available.length) return [...new Set(available)].slice(0, maxSelectedDams)
     }
   } catch {
     // Unreadable storage and malformed JSON use the same fallback as missing data.
   }
-
-  return []
 }
 
 export function createDamSelection(
@@ -46,17 +46,16 @@ export function createDamSelection(
 
       catalogue.value = codes
 
-      const firstDam = codes[0]
-      if (!firstDam) {
+      if (!codes.length) {
         catalogueStatus.value = 'empty'
         return
       }
 
       const saved = restoreDamCodes(codes)
-      const restored = saved.length > 0 && period.restore()
+      const restored = saved !== undefined && period.restore()
       if (!restored) period.refreshToday()
 
-      selectedCodes.value = restored ? saved : [firstDam]
+      selectedCodes.value = restored ? saved : []
       catalogueStatus.value = 'ready'
     } catch {
       if (catalogueRequest.signal.aborted) return
@@ -67,8 +66,9 @@ export function createDamSelection(
     }
   })
 
-  function setSelectedCodes(codes: string[] | null | undefined) {
-    if (catalogueStatus.value !== 'ready' || !codes?.length || codes.length > maxSelectedDams) {
+  function setSelectedCodes(value: string[] | null | undefined) {
+    const codes = value ?? []
+    if (catalogueStatus.value !== 'ready' || codes.length > maxSelectedDams) {
       return
     }
 
@@ -93,18 +93,21 @@ export function createDamSelection(
 
   watch(
     [selectedCodes, period.id, () => period.dates.value?.from, () => period.dates.value?.to],
-    async ([codes, , from, to], _, onCleanup) => {
+    async ([codes, , from, to], [previousCodes], onCleanup) => {
       if (catalogueStatus.value !== 'ready') return
 
       measurements.value = {}
-      if (!from || !to) return
 
       try {
-        period.persist()
-        window.localStorage.setItem(storageKey, JSON.stringify(codes))
+        if (codes !== previousCodes) {
+          window.localStorage.setItem(storageKey, JSON.stringify(codes))
+        }
+        if (from && to) period.persist()
       } catch {
         // The selections stay active for the session when storage is unavailable.
       }
+
+      if (!codes.length || !from || !to) return
 
       const request = new AbortController()
       onCleanup(() => request.abort())

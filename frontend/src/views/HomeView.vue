@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { OnyxCard, OnyxPageLayout } from 'sit-onyx'
+import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
+import { computed } from 'vue'
 
 import DamSelector from '@/components/molecules/dam-selector/DamSelector.vue'
 import HistoricalPeriodSelector from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
@@ -10,6 +11,14 @@ import { usePreferences } from '@/composables/usePreferences'
 import { messages } from '@/i18n/messages'
 
 const { locale } = usePreferences()
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : locale.value, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Sofia',
+  }).format(new Date()),
+)
 const { catalogue, selectedCodes, catalogueStatus, maxSelectedDams, setSelectedCodes } =
   useDamSelection()
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
@@ -18,8 +27,16 @@ const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCusto
 </script>
 
 <template>
-  <OnyxPageLayout>
+  <OnyxPageLayout class="home-page">
+    <header class="monitoring-heading">
+      <OnyxHeadline is="h1">{{ messages[locale].dams.waterFlowHeading }}</OnyxHeadline>
+      <OnyxHeadline is="h3">{{ todayLabel }}</OnyxHeadline>
+    </header>
+
     <OnyxCard :aria-busy="catalogueStatus === 'loading'">
+      <OnyxHeadline is="h2" class="selection-heading">
+        {{ messages[locale].dams.selectionHeading }}
+      </OnyxHeadline>
       <div class="selection-controls">
         <div class="selection-group dam-controls">
           <DamSelector
@@ -54,6 +71,22 @@ const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCusto
 </template>
 
 <style scoped>
+.home-page :deep(.onyx-page__main > .onyx-grid-layout) {
+  padding-block-start: 2rem;
+}
+
+.monitoring-heading {
+  display: grid;
+  gap: var(--onyx-spacing-2xs);
+  margin-block-end: 2rem;
+  text-align: start;
+}
+
+.selection-heading {
+  margin-block-end: 2rem;
+  text-align: center;
+}
+
 .selection-controls {
   display: flex;
   flex-wrap: wrap;
