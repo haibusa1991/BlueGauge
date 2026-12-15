@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+import { mockDamApi } from './fixtures/dams'
 
 const languages = [
-  { code: 'bg', name: 'Български', heading: 'Здравей, свят!' },
-  { code: 'en', name: 'English', heading: 'Hello world!' },
-  { code: 'de', name: 'Deutsch', heading: 'Hallo Welt' },
-  { code: 'it', name: 'Italiano', heading: 'Ciao mondo' },
-  { code: 'es', name: 'Español', heading: 'Hola, mundo' },
+  { code: 'bg', name: 'Български', heading: 'Нива на язовирите и водни потоци' },
+  { code: 'en', name: 'English', heading: 'Dam levels and water flow' },
+  { code: 'de', name: 'Deutsch', heading: 'Wasserstände und Durchfluss' },
+  { code: 'it', name: 'Italiano', heading: 'Livelli e portate delle dighe' },
+  { code: 'es', name: 'Español', heading: 'Niveles y caudales de los embalses' },
 ] as const
 
 const sizes = [
@@ -13,6 +16,14 @@ const sizes = [
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ]
+
+function languagePicker(page: Page) {
+  return page.locator('.language-selector').getByRole('combobox')
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockDamApi(page)
+})
 
 for (const viewport of sizes) {
   for (const language of languages) {
@@ -32,7 +43,7 @@ for (const viewport of sizes) {
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
         const brand = page.getByText('BlueGauge', { exact: true })
-        const select = page.getByRole('combobox')
+        const select = languagePicker(page)
         const themeChooser = page.locator('.theme-chooser')
         await expect(brand).toBeVisible()
         await expect(page.locator('.brand svg')).toBeVisible()
@@ -92,7 +103,7 @@ for (const viewport of sizes) {
         await expect(selectedFlag).toBeVisible()
         const selectedSvg = await selectedFlag.evaluate((svg) => svg.outerHTML)
         await select.click()
-        const options = page.getByRole('option')
+        const options = page.locator('.application-top-bar').getByRole('option')
         await expect(options).toHaveText(languages.map(({ name }) => name))
         expect(
           await options
@@ -116,7 +127,7 @@ for (const viewport of sizes) {
 test('updates preferences live and restores both after reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
-  const select = page.getByRole('combobox')
+  const select = languagePicker(page)
   const themeSwitch = page.getByRole('switch')
   await expect(select).toHaveValue('Български')
   await expect(themeSwitch).toBeChecked()
@@ -126,7 +137,7 @@ test('updates preferences live and restores both after reload', async ({ page })
 
   for (const { code, name, heading } of languages) {
     await select.click()
-    await page.getByRole('option', { name, exact: true }).click()
+    await page.locator('.application-top-bar').getByRole('option', { name, exact: true }).click()
     await expect(select).toHaveValue(name)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     await expect(page.locator('html')).toHaveAttribute('lang', code)
@@ -154,7 +165,7 @@ test('falls back from invalid preferences and follows the system theme', async (
   })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
-  await expect(page.getByRole('combobox')).toHaveValue('Български')
+  await expect(languagePicker(page)).toHaveValue('Български')
   await expect(page.getByRole('switch')).not.toBeChecked()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.getByRole('switch')).toBeChecked()
@@ -162,7 +173,7 @@ test('falls back from invalid preferences and follows the system theme', async (
 
 test('supports keyboard selection, dismissal, and theme switching', async ({ page }) => {
   await page.goto('/')
-  const select = page.getByRole('combobox')
+  const select = languagePicker(page)
   await expect(select).toHaveAccessibleName('Език')
   const themeSwitch = page.getByRole('switch', { name: 'Dark mode' })
 
@@ -171,9 +182,9 @@ test('supports keyboard selection, dismissal, and theme switching', async ({ pag
   await page.keyboard.press('Tab')
   await expect(select).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('listbox')).toBeVisible()
+  await expect(page.locator('.application-top-bar').getByRole('listbox')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('listbox')).toBeHidden()
+  await expect(page.locator('.application-top-bar').getByRole('listbox')).toBeHidden()
   await expect(select).toHaveValue('Български')
 
   await select.press('ArrowDown')
@@ -211,15 +222,22 @@ test('shows a localized dismissible error when preferences cannot be saved', asy
 })
 
 for (const width of [3440, 5120]) {
-  test(`centers the 1600 px shell at ${width} px`, async ({ page }) => {
+  test(`centers 1600 px content under a full-width top bar at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('text-align', 'center')
-    for (const selector of ['.app-layout', '.application-top-bar', '.onyx-page']) {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('text-align', 'start')
+    for (const selector of ['.app-layout', '.application-top-bar']) {
+      const area = await page.locator(selector).boundingBox()
+      expect(area?.width).toBe(width)
+      expect(area?.x).toBe(0)
+    }
+
+    for (const selector of ['.application-top-bar .onyx-nav-bar__content', '.onyx-page']) {
       const area = await page.locator(selector).boundingBox()
       expect(area?.width).toBe(1600)
       expect(area?.x).toBe((width - 1600) / 2)
     }
+    await expect(page.locator('.onyx-nav-bar__app')).toHaveCSS('padding-left', '16px')
   })
 }
 
@@ -270,7 +288,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('combobox')).toBeFocused()
+    await expect(languagePicker(page)).toBeFocused()
 
     const focus = await page.locator('.language-selector').evaluate((select) => {
       const probe = document.createElement('span')
@@ -293,7 +311,7 @@ for (const theme of ['light', 'dark'] as const) {
 test('loads Source Sans 3 and scales typography with the root text size', async ({ page }) => {
   await page.goto('/')
   const heading = page.getByRole('heading', { level: 1 })
-  const select = page.getByRole('combobox')
+  const select = languagePicker(page)
   const brand = page.getByText('BlueGauge', { exact: true })
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
