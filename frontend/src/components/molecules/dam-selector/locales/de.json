@@ -1,0 +1,7 @@
+{
+  "label": "Stauseen",
+  "listLabel": "Verfügbare Stauseen",
+  "placeholder": "Stauseen zur Überprüfung auswählen",
+  "selectionRequired": "Wählen Sie mindestens 1 Stausee aus",
+  "counter": "{count} von {max} Stauseen ausgewählt"
+}

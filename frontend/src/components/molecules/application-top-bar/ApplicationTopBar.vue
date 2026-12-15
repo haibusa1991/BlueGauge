@@ -50,6 +50,7 @@ const emit = defineEmits<{
 
 <style scoped>
 .application-top-bar {
+  inline-size: 100%;
   height: auto;
   min-height: var(--onyx-nav-bar-height);
 }
@@ -59,14 +60,16 @@ const emit = defineEmits<{
   grid-template-columns: repeat(var(--onyx-grid-columns), minmax(0, 1fr));
   grid-template-areas: none;
   gap: var(--onyx-grid-gutter);
+  max-inline-size: 1600px;
   min-height: var(--onyx-nav-bar-height);
+  margin-inline: auto;
 }
 
 .application-top-bar :deep(.onyx-nav-bar__app) {
   grid-area: 1 / 1 / auto / span 2;
   justify-self: start;
   border-right: 0;
-  padding: 0.5rem;
+  padding: 1rem;
 }
 
 .application-top-bar :deep(.onyx-nav-bar__context) {

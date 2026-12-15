@@ -1,0 +1,18 @@
+{
+  "label": "Period",
+  "listLabel": "Available periods",
+  "dayLabel": "Date",
+  "rangeLabel": "Date range",
+  "periods": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "lastWeek": "Last week",
+    "lastMonth": "Last month",
+    "lastYear": "Last year",
+    "twoYearsBack": "2 years back",
+    "threeYearsBack": "3 years back",
+    "fiveYearsBack": "5 years back",
+    "customDay": "Custom day",
+    "customPeriod": "Custom period"
+  }
+}

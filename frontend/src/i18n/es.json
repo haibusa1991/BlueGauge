@@ -1,8 +1,11 @@
 {
-  "homeView": {
-    "heading": "Hola, mundo"
-  },
   "preferences": {
     "saveError": "No se pudieron guardar tus preferencias."
+  },
+  "dams": {
+    "waterFlowHeading": "Niveles y caudales de los embalses",
+    "selectionHeading": "Elige embalses y un período",
+    "empty": "No hay embalses disponibles.",
+    "catalogueError": "Algo salió mal."
   }
 }

@@ -1,0 +1,294 @@
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+
+import { damCodes, mockDamApi } from './fixtures/dams'
+
+test.use({ timezoneId: 'America/Los_Angeles' })
+
+const today = '2026-12-15'
+const languageLabels = [
+  ['bg', 'Язовири', 'Период'],
+  ['en', 'Dams', 'Period'],
+  ['de', 'Stauseen', 'Zeitraum'],
+  ['es', 'Embalses', 'Período'],
+  ['it', 'Dighe', 'Periodo'],
+] as const
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T22:30:00Z'))
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bluegauge.locale')) localStorage.setItem('bluegauge.locale', 'en')
+  })
+})
+
+async function chooseOption(page: Page, select: Locator, name: string) {
+  await select.click()
+  await page.getByRole('option', { name, exact: true }).click()
+}
+
+test('starts empty, enforces four dams and shows Onyx validation when cleared', async ({
+  page,
+}) => {
+  const requests = await mockDamApi(page)
+  await page.goto('/')
+  const select = page.getByRole('combobox', { name: 'Dams', exact: true })
+  const tags = page.locator('.selected-dams').getByRole('listitem')
+  const error = page.locator('.dam-selector .onyx-form-element-v2__message--danger')
+
+  await expect(select).toHaveAttribute('placeholder', 'Choose dams to check')
+  await expect(select).toHaveValue('')
+  await expect(error).toBeHidden()
+  await expect(page.getByRole('heading', { name: '15 December 2026' })).toBeVisible()
+  expect(requests).toHaveLength(0)
+
+  await select.press('ArrowDown')
+  const options = page.getByRole('listbox', { name: 'Available dams' }).getByRole('option')
+  await expect(options).toHaveCount(damCodes.length)
+
+  for (const name of ['Iskar', 'Batak', 'Srechenska Bara', 'Hristo Smirnenski']) {
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await expect(tags).toHaveCount(4)
+  await expect(
+    page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
+  ).toBeDisabled()
+  await expect(
+    page.getByRole('option', { name: 'Golyam Beglik–Shiroka Polyana', exact: true }),
+  ).toBeDisabled()
+  await expect
+    .poll(() => requests.at(-1))
+    .toEqual({
+      dam: 'ISKAR,BATAK,SRECHENSKA_BARA,HRISTO_SMIRNENSKI',
+      from: today,
+      to: today,
+    })
+
+  for (const name of ['Hristo Smirnenski', 'Srechenska Bara', 'Batak']) {
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await expect(page.getByRole('option', { name: 'Iskar', exact: true })).toBeEnabled()
+  await expect(
+    page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
+  ).toBeEnabled()
+  await expect.poll(() => requests.at(-1)?.dam).toBe('ISKAR')
+  const beforeClear = requests.length
+
+  await select.press('Escape')
+  await expect(select).toBeFocused()
+  await page.locator('.dam-selector').getByRole('button', { name: 'Clear input' }).click()
+  await expect(select).toHaveValue('')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('You need to select at least 1 dam')
+  await expect(tags).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('bluegauge.damCodes'))).toBe('[]')
+  expect(requests).toHaveLength(beforeClear)
+
+  await page.reload()
+  await expect(select).toHaveValue('')
+  await expect(error).toBeHidden()
+  expect(requests).toHaveLength(beforeClear)
+})
+
+test('shows both skeletons and restores the dam and custom day with one request', async ({
+  page,
+}) => {
+  const requests = await mockDamApi(page)
+  const catalogue = Promise.withResolvers<void>()
+
+  await page.route('**/api/v1/dams', async (route) => {
+    await catalogue.promise
+    await route.fulfill({ json: damCodes })
+  })
+  await page.addInitScript(() => {
+    localStorage.setItem('bluegauge.damCodes', '["BATAK","UNKNOWN","BATAK"]')
+    localStorage.setItem(
+      'bluegauge.historicalPeriod',
+      '{"id":"customDay","customDay":"2026-12-02"}',
+    )
+  })
+
+  try {
+    await page.goto('/')
+    await expect(
+      page.locator('.selection-controls .onyx-form-element-v2__content-skeleton'),
+    ).toHaveCount(2)
+    expect(requests).toHaveLength(0)
+  } finally {
+    catalogue.resolve()
+  }
+
+  await expect(page.getByRole('combobox', { name: 'Dams', exact: true })).toHaveValue('Batak')
+  await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveValue(
+    'Custom day',
+  )
+  await expect(page.getByRole('combobox', { name: 'Date', exact: true })).toHaveValue('12/02/2026')
+  await expect
+    .poll(() => requests)
+    .toEqual([{ dam: 'BATAK', from: '2026-12-02', to: '2026-12-02' }])
+})
+
+test('requests preset and custom ranges and pauses while a range is incomplete', async ({
+  page,
+}) => {
+  const requests = await mockDamApi(page)
+  await page.goto('/')
+  const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
+  const period = page.getByRole('combobox', { name: 'Period', exact: true })
+  const picker = page.locator('.onyx-date-picker-v2')
+  const toggleCalendar = picker.getByRole('button', {
+    name: 'Toggle selection popover',
+    exact: true,
+  })
+  const calendar = picker.getByRole('dialog', { name: 'Calendar' })
+
+  await period.click()
+  await expect(
+    page.getByRole('listbox', { name: 'Available periods' }).getByRole('option'),
+  ).toHaveText([
+    'Today',
+    'Yesterday',
+    'Last week',
+    'Last month',
+    'Last year',
+    'Custom day',
+    'Custom period',
+    '2 years back',
+    '3 years back',
+    '5 years back',
+  ])
+  await page.getByRole('option', { name: 'Last week', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  expect(requests).toHaveLength(0)
+
+  await chooseOption(page, dam, 'Iskar')
+  await dam.press('Escape')
+  await expect
+    .poll(() => requests)
+    .toEqual([{ dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' }])
+
+  await chooseOption(page, period, 'Custom day')
+  await toggleCalendar.click()
+  await expect(
+    calendar.getByRole('button', { name: 'Wednesday, December 16, 2026' }),
+  ).toBeDisabled()
+  await calendar.getByRole('button', { name: 'Tuesday, December 1, 2026' }).click()
+  await expect
+    .poll(() => requests.at(-1))
+    .toEqual({ dam: 'ISKAR', from: '2026-12-01', to: '2026-12-01' })
+
+  const beforeRange = requests.length
+  await chooseOption(page, period, 'Custom period')
+  await toggleCalendar.click()
+  await calendar.getByRole('button', { name: 'Tuesday, December 1, 2026' }).click()
+  await toggleCalendar.click()
+  await chooseOption(page, dam, 'Batak')
+  await dam.press('Escape')
+  await expect(picker.getByRole('combobox')).toHaveValue('12/01/2026')
+  expect(requests).toHaveLength(beforeRange)
+
+  await toggleCalendar.click()
+  await calendar.getByRole('button', { name: 'Tuesday, December 8, 2026' }).click()
+  await expect
+    .poll(() => requests.slice(beforeRange))
+    .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
+
+  const beforePreferences = requests.length
+  const swatches = page.locator('.selected-dams svg circle')
+  const colours = () =>
+    swatches.evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).fill))
+  const lightColours = await colours()
+  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await expect.poll(colours).not.toEqual(lightColours)
+  const darkColours = await colours()
+  await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Deutsch')
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  expect(await colours()).toEqual(darkColours)
+  expect(requests).toHaveLength(beforePreferences)
+
+  await page.reload()
+  await expect
+    .poll(() => requests.slice(beforePreferences))
+    .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  expect(await colours()).toEqual(darkColours)
+})
+
+test('keeps an empty selector and shows one toast when the dam catalogue fails', async ({
+  page,
+}) => {
+  const requests = await mockDamApi(page)
+  await page.route('**/api/v1/dams', (route) => route.fulfill({ status: 503 }))
+  await page.goto('/')
+
+  await expect(page.getByText('Something went wrong.', { exact: true })).toBeVisible()
+  const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
+  await expect(dam).toBeEnabled()
+  await dam.click()
+  await expect(page.getByRole('listbox', { name: 'Available dams' })).toHaveText(
+    'No data available',
+  )
+  expect(requests).toHaveLength(0)
+})
+
+for (const [locale, damLabel, periodLabel] of languageLabels) {
+  for (const theme of ['light', 'dark']) {
+    test(`keeps dam tags and the calendar inside the viewport in ${locale} and ${theme} mode`, async ({
+      page,
+    }) => {
+      await mockDamApi(page)
+      await page.addInitScript(
+        ({ locale, theme, selected }) => {
+          localStorage.setItem('bluegauge.locale', locale)
+          localStorage.setItem('bluegauge.theme', theme)
+          localStorage.setItem('bluegauge.damCodes', JSON.stringify(selected))
+          localStorage.setItem(
+            'bluegauge.historicalPeriod',
+            '{"id":"customPeriod","customPeriod":{"from":"2026-12-01","to":"2026-12-08"}}',
+          )
+        },
+        { locale, theme, selected: damCodes.slice(-4) },
+      )
+      await page.goto('/')
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      const tags = page.locator('.selected-dams').getByRole('listitem')
+      await expect(tags).toHaveCount(4)
+
+      for (const [width, height] of [
+        [375, 667],
+        [768, 1024],
+        [1440, 900],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        const dams = (await page
+          .getByRole('combobox', { name: damLabel, exact: true })
+          .boundingBox())!
+        const period = (await page
+          .getByRole('combobox', { name: periodLabel, exact: true })
+          .boundingBox())!
+        if (width === 375) expect(period.y).toBeGreaterThan(dams.y + dams.height)
+        else expect(period.x).toBeGreaterThan(dams.x + dams.width)
+
+        for (const tag of await tags.all()) await expect(tag).toBeInViewport()
+        expect(
+          await tags.evaluateAll((nodes) =>
+            nodes.every((node) => {
+              const label = node.querySelector('.onyx-truncation-ellipsis')
+              return !!label && label.scrollWidth <= label.clientWidth
+            }),
+          ),
+        ).toBe(true)
+
+        const picker = page.locator('.onyx-date-picker-v2')
+        const toggle = picker.locator('.onyx-form-element-v2__icons--trailing button').last()
+        await toggle.click()
+        const calendar = (await picker.getByRole('dialog').boundingBox())!
+        expect(calendar.x).toBeGreaterThanOrEqual(0)
+        expect(calendar.y).toBeGreaterThanOrEqual(0)
+        expect(calendar.x + calendar.width).toBeLessThanOrEqual(width)
+        expect(calendar.y + calendar.height).toBeLessThanOrEqual(height)
+        await toggle.click()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      }
+    })
+  }
+}

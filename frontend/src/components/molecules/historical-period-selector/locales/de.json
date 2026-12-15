@@ -1,0 +1,18 @@
+{
+  "label": "Zeitraum",
+  "listLabel": "Verfügbare Zeiträume",
+  "dayLabel": "Datum",
+  "rangeLabel": "Datumsbereich",
+  "periods": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "lastWeek": "Letzte Woche",
+    "lastMonth": "Letzter Monat",
+    "lastYear": "Letztes Jahr",
+    "twoYearsBack": "2 Jahre zurück",
+    "threeYearsBack": "3 Jahre zurück",
+    "fiveYearsBack": "5 Jahre zurück",
+    "customDay": "Benutzerdefinierter Tag",
+    "customPeriod": "Benutzerdefinierter Zeitraum"
+  }
+}

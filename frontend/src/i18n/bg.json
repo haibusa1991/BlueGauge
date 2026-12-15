@@ -1,8 +1,11 @@
 {
-  "homeView": {
-    "heading": "Здравей, свят!"
-  },
   "preferences": {
     "saveError": "Настройките не можаха да бъдат запазени."
+  },
+  "dams": {
+    "waterFlowHeading": "Нива на язовирите и водни потоци",
+    "selectionHeading": "Изберете язовири и период",
+    "empty": "Няма налични язовири.",
+    "catalogueError": "Нещо се обърка."
   }
 }

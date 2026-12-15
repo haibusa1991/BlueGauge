@@ -1,0 +1,18 @@
+{
+  "label": "Период",
+  "listLabel": "Налични периоди",
+  "dayLabel": "Дата",
+  "rangeLabel": "Диапазон от дати",
+  "periods": {
+    "today": "Днес",
+    "yesterday": "Вчера",
+    "lastWeek": "Последните 7 дни",
+    "lastMonth": "Миналия месец",
+    "lastYear": "Миналата година",
+    "twoYearsBack": "2 години назад",
+    "threeYearsBack": "3 години назад",
+    "fiveYearsBack": "5 години назад",
+    "customDay": "Избрана дата",
+    "customPeriod": "Избран период"
+  }
+}
