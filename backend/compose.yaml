@@ -1,0 +1,27 @@
+services:
+  postgres:
+    container_name: blueGauge
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: blueGauge
+      POSTGRES_USER: blueGauge
+      POSTGRES_PASSWORD: blueGauge
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+  postgres-test:
+    container_name: blueGauge-test
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: blueGauge
+      POSTGRES_USER: blueGauge
+      POSTGRES_PASSWORD: blueGauge
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:
+  postgres_test_data:

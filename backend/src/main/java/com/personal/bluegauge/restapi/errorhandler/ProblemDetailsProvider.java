@@ -1,6 +1,5 @@
 package com.personal.bluegauge.restapi.errorhandler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.personal.bluegauge.restapi.errorhandler.exceptions.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 
@@ -21,7 +21,6 @@ public class ProblemDetailsProvider {
 
 	@Value("${application.problem.url:https://bluegauge.com/problems/}")
 	private String applicationProblemUrl;
-
 	private final ObjectMapper objectMapper;
 
 	public ProblemDetail getProblemDetail(ValidationException exception) {
