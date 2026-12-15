@@ -1,9 +1,9 @@
-<script setup lang="ts">
-import TheWelcome from '../components/TheWelcome.vue'
+<script lang="ts" setup>
+import { OnyxHeadline, OnyxPageLayout } from "sit-onyx";
 </script>
 
 <template>
-  <main>
-    <TheWelcome />
-  </main>
+  <OnyxPageLayout>
+    <OnyxHeadline is="h1">Hello World</OnyxHeadline>
+  </OnyxPageLayout>
 </template>
