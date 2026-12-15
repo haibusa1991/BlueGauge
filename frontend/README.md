@@ -52,3 +52,15 @@ npm run test:unit
 ```sh
 npm run lint
 ```
+
+### Run browser checks with Playwright
+
+Install Chromium once, build the app, and run the suite against Vite's production preview.
+
+```sh
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+On Linux, use `npx playwright install --with-deps chromium` if system browser libraries are missing. To use an existing compatible Chromium binary, set `BLUEGAUGE_CHROMIUM_PATH` to its executable path.

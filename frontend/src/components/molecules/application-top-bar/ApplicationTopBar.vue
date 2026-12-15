@@ -54,6 +54,7 @@ const emit = defineEmits<{
   min-height: var(--onyx-nav-bar-height);
 }
 
+/* The navbar already establishes the Onyx grid variables on its content container. */
 .application-top-bar :deep(.onyx-nav-bar__content) {
   grid-template-columns: repeat(var(--onyx-grid-columns), minmax(0, 1fr));
   grid-template-areas: none;
