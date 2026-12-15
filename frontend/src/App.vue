@@ -1,16 +1,31 @@
 <script lang="ts" setup>
-import { OnyxAppLayout, OnyxNavBar, OnyxNavItem } from "sit-onyx";
-import { RouterView } from "vue-router";
+import { OnyxAppLayout } from 'sit-onyx'
+import { RouterView } from 'vue-router'
+
+import ApplicationTopBar from '@/components/molecules/application-top-bar/ApplicationTopBar.vue'
+import { usePreferences } from '@/composables/usePreferences'
+
+const { locale, theme, setLocale, setTheme } = usePreferences()
 </script>
 
 <template>
-  <OnyxAppLayout>
+  <OnyxAppLayout class="app-layout onyx-grid-center">
     <template #navBar>
-      <OnyxNavBar app-name="Example app">
-        <OnyxNavItem label="Home" link="/" />
-      </OnyxNavBar>
+      <ApplicationTopBar
+        :locale="locale"
+        :theme="theme"
+        @change-locale="setLocale"
+        @change-theme="setTheme"
+      />
     </template>
 
     <RouterView />
   </OnyxAppLayout>
 </template>
+
+<style scoped>
+.app-layout {
+  max-inline-size: 1600px;
+  margin-inline: auto;
+}
+</style>
