@@ -13,15 +13,26 @@ export function useDamPresentation(
   locale: Readonly<Ref<Locale>>,
   maxSelectedDams: number,
 ) {
-  const sortedCodes = computed(() => [...catalogue.value].sort())
-  const colours = computed(() =>
-    Object.fromEntries(
-      selectedCodes.value.map((code) => {
-        const rank = sortedCodes.value.indexOf(code) + 1
-        return [code, `var(--onyx-color-base-quantitatives-${rank * 100})`]
-      }),
-    ),
+  const palette = Array.from(
+    { length: maxSelectedDams },
+    (_, index) => `var(--onyx-color-base-quantitatives-${(index + 1) * 100})`,
   )
+
+  const colours = computed<Record<string, string>>((previous = {}) => {
+    const codes = selectedCodes.value
+    const assigned = new Map(Object.entries(previous).filter(([code]) => codes.includes(code)))
+    const used = new Set(assigned.values())
+    const available = palette.filter((colour) => !used.has(colour))
+
+    for (const code of codes) {
+      if (assigned.has(code)) continue
+
+      const colour = available.shift()
+      if (colour) assigned.set(code, colour)
+    }
+
+    return Object.fromEntries(assigned)
+  })
 
   const options = computed(() => {
     const selected = new Set(selectedCodes.value)
