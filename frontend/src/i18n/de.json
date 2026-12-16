@@ -5,6 +5,7 @@
   "dams": {
     "waterFlowHeading": "Wasserstände und Durchfluss",
     "selectionHeading": "Stauseen und Zeitraum auswählen",
+    "todayLevelsHeading": "Heutige Wasserstände",
     "empty": "Keine Stauseen verfügbar.",
     "catalogueError": "Etwas ist schiefgelaufen."
   }

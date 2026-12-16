@@ -5,6 +5,7 @@
   "dams": {
     "waterFlowHeading": "Livelli e portate delle dighe",
     "selectionHeading": "Scegli dighe e periodo",
+    "todayLevelsHeading": "Livelli di oggi",
     "empty": "Nessuna diga disponibile.",
     "catalogueError": "Qualcosa è andato storto."
   }

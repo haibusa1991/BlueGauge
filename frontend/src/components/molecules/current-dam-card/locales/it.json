@@ -1,0 +1,15 @@
+{
+  "observationDate": "Data di osservazione",
+  "filling": "Livello di riempimento",
+  "fillingChange": "Variazione giornaliera del livello di riempimento",
+  "inflow": "Portata media giornaliera in ingresso",
+  "outflow": "Portata media giornaliera in uscita",
+  "flowValue": "{value} m³/s",
+  "trend": "Tendenza",
+  "unavailable": "Dati non disponibili",
+  "trends": {
+    "INCREASING": "In aumento",
+    "DECREASING": "In diminuzione",
+    "UNCHANGED": "Invariato"
+  }
+}

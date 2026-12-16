@@ -1,0 +1,15 @@
+{
+  "observationDate": "Observation date",
+  "filling": "Filling",
+  "fillingChange": "Daily filling change",
+  "inflow": "Average daily inflow",
+  "outflow": "Average daily outflow",
+  "flowValue": "{value} m³/s",
+  "trend": "Trend",
+  "unavailable": "Unavailable",
+  "trends": {
+    "INCREASING": "Increasing",
+    "DECREASING": "Decreasing",
+    "UNCHANGED": "No change"
+  }
+}

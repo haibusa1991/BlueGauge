@@ -5,6 +5,7 @@
   "dams": {
     "waterFlowHeading": "Niveles y caudales de los embalses",
     "selectionHeading": "Elige embalses y un período",
+    "todayLevelsHeading": "Niveles de hoy",
     "empty": "No hay embalses disponibles.",
     "catalogueError": "Algo salió mal."
   }
