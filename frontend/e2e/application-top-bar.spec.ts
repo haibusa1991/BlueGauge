@@ -6,9 +6,6 @@ import { mockDamApi } from './fixtures/dams'
 const languages = [
   { code: 'bg', name: 'Български', heading: 'Нива на язовирите и водни потоци' },
   { code: 'en', name: 'English', heading: 'Dam levels and water flow' },
-  { code: 'de', name: 'Deutsch', heading: 'Wasserstände und Durchfluss' },
-  { code: 'it', name: 'Italiano', heading: 'Livelli e portate delle dighe' },
-  { code: 'es', name: 'Español', heading: 'Niveles y caudales de los embalses' },
 ] as const
 
 const sizes = [
@@ -109,7 +106,7 @@ for (const viewport of sizes) {
           await options
             .locator('svg')
             .evaluateAll((icons) => new Set(icons.map((svg) => svg.outerHTML)).size),
-        ).toBe(5)
+        ).toBe(languages.length)
         await expect(options.getByText(language.name, { exact: true })).toBeVisible()
         const optionSvg = await options
           .filter({ hasText: language.name })
@@ -151,10 +148,10 @@ test('updates preferences live and restores both after reload', async ({ page })
       localStorage.getItem('bluegauge.locale'),
       localStorage.getItem('bluegauge.theme'),
     ]),
-  ).toEqual(['es', 'light'])
+  ).toEqual(['en', 'light'])
 
   await page.reload()
-  await expect(select).toHaveValue('Español')
+  await expect(select).toHaveValue('English')
   await expect(themeSwitch).not.toBeChecked()
 })
 

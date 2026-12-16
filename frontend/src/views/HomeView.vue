@@ -2,8 +2,10 @@
 import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
 import { computed } from 'vue'
 
+import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
 import DamSelector from '@/components/molecules/dam-selector/DamSelector.vue'
 import HistoricalPeriodSelector from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
+import { getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
 import { useDamSelection } from '@/composables/useDamSelection'
 import { usePeriodSelection } from '@/composables/usePeriodSelection'
@@ -11,17 +13,30 @@ import { usePreferences } from '@/composables/usePreferences'
 import { messages } from '@/i18n/messages'
 
 const { locale } = usePreferences()
-const todayLabel = computed(() =>
-  new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : locale.value, {
+const {
+  catalogue,
+  selectedCodes,
+  catalogueStatus,
+  currentDate,
+  currentMeasurements,
+  currentLoading,
+  maxSelectedDams,
+  setSelectedCodes,
+} = useDamSelection()
+const todayLabel = computed(() => {
+  const date = currentDate.value ?? getSofiaToday()
+
+  return new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : locale.value, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'Europe/Sofia',
-  }).format(new Date()),
-)
-const { catalogue, selectedCodes, catalogueStatus, maxSelectedDams, setSelectedCodes } =
-  useDamSelection()
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`))
+})
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
+const damNames = computed(() =>
+  Object.fromEntries(options.value.map(({ value, label }) => [value, label])),
+)
 const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
   usePeriodSelection()
 </script>
@@ -67,6 +82,23 @@ const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCusto
         </div>
       </div>
     </OnyxCard>
+
+    <div v-if="selectedCodes.length" class="current-dam-grid">
+      <OnyxHeadline is="h1" class="current-dam-heading">
+        {{ messages[locale].dams.todayLevelsHeading }}
+      </OnyxHeadline>
+
+      <CurrentDamCard
+        v-for="code in selectedCodes"
+        :key="code"
+        :name="damNames[code] ?? code"
+        :colour="colours[code]"
+        :locale="locale"
+        :observation-date="todayLabel"
+        :loading="currentLoading"
+        :measurement="currentMeasurements[code]"
+      />
+    </div>
   </OnyxPageLayout>
 </template>
 
@@ -102,5 +134,28 @@ const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCusto
   min-inline-size: 0;
   max-inline-size: 30rem;
   gap: var(--onyx-card-gap);
+}
+
+.current-dam-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--onyx-spacing-lg);
+  margin-block-start: var(--onyx-spacing-lg);
+}
+
+.current-dam-heading {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 48rem) {
+  .current-dam-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 75rem) {
+  .current-dam-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 </style>

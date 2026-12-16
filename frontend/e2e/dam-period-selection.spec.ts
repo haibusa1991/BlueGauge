@@ -9,9 +9,6 @@ const today = '2026-12-15'
 const languageLabels = [
   ['bg', 'Язовири', 'Период'],
   ['en', 'Dams', 'Period'],
-  ['de', 'Stauseen', 'Zeitraum'],
-  ['es', 'Embalses', 'Período'],
-  ['it', 'Dighe', 'Periodo'],
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -33,12 +30,14 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await page.goto('/')
   const select = page.getByRole('combobox', { name: 'Dams', exact: true })
   const tags = page.locator('.selected-dams').getByRole('listitem')
+  const cards = page.locator('.current-dam-card')
   const error = page.locator('.dam-selector .onyx-form-element-v2__message--danger')
 
   await expect(select).toHaveAttribute('placeholder', 'Choose dams to check')
   await expect(select).toHaveValue('')
   await expect(error).toBeHidden()
   await expect(page.getByRole('heading', { name: '15 December 2026' })).toBeVisible()
+  await expect(cards).toHaveCount(0)
   expect(requests).toHaveLength(0)
 
   await select.press('ArrowDown')
@@ -49,6 +48,12 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
     await page.getByRole('option', { name, exact: true }).click()
   }
   await expect(tags).toHaveCount(4)
+  await expect(cards.getByRole('heading')).toHaveText([
+    'Iskar',
+    'Batak',
+    'Srechenska Bara',
+    'Hristo Smirnenski',
+  ])
   await expect(
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeDisabled()
@@ -71,6 +76,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeEnabled()
   await expect.poll(() => requests.at(-1)?.dam).toBe('ISKAR')
+  await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
   const beforeClear = requests.length
 
   await select.press('Escape')
@@ -80,6 +86,8 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(error).toBeVisible()
   await expect(error).toContainText('You need to select at least 1 dam')
   await expect(tags).toHaveCount(0)
+  await expect(cards).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Todays levels' })).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('bluegauge.damCodes'))).toBe('[]')
   expect(requests).toHaveLength(beforeClear)
 
@@ -89,7 +97,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   expect(requests).toHaveLength(beforeClear)
 })
 
-test('shows both skeletons and restores the dam and custom day with one request', async ({
+test('shows both skeletons and restores the dam with separate current and historical dates', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
@@ -123,14 +131,18 @@ test('shows both skeletons and restores the dam and custom day with one request'
   )
   await expect(page.getByRole('combobox', { name: 'Date', exact: true })).toHaveValue('12/02/2026')
   await expect
-    .poll(() => requests)
-    .toEqual([{ dam: 'BATAK', from: '2026-12-02', to: '2026-12-02' }])
+    .poll(() => [...requests].sort((a, b) => a.from!.localeCompare(b.from!)))
+    .toEqual([
+      { dam: 'BATAK', from: '2026-12-02', to: '2026-12-02' },
+      { dam: 'BATAK', from: today, to: today },
+    ])
 })
 
 test('requests preset and custom ranges and pauses while a range is incomplete', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
+  const historicalRequests = () => requests.filter(({ from, to }) => from !== today || to !== today)
   await page.goto('/')
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
@@ -163,7 +175,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await chooseOption(page, dam, 'Iskar')
   await dam.press('Escape')
   await expect
-    .poll(() => requests)
+    .poll(historicalRequests)
     .toEqual([{ dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' }])
 
   await chooseOption(page, period, 'Custom day')
@@ -173,10 +185,10 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   ).toBeDisabled()
   await calendar.getByRole('button', { name: 'Tuesday, December 1, 2026' }).click()
   await expect
-    .poll(() => requests.at(-1))
+    .poll(() => historicalRequests().at(-1))
     .toEqual({ dam: 'ISKAR', from: '2026-12-01', to: '2026-12-01' })
 
-  const beforeRange = requests.length
+  const beforeRange = historicalRequests().length
   await chooseOption(page, period, 'Custom period')
   await toggleCalendar.click()
   await calendar.getByRole('button', { name: 'Tuesday, December 1, 2026' }).click()
@@ -184,12 +196,12 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await chooseOption(page, dam, 'Batak')
   await dam.press('Escape')
   await expect(picker.getByRole('combobox')).toHaveValue('12/01/2026')
-  expect(requests).toHaveLength(beforeRange)
+  expect(historicalRequests()).toHaveLength(beforeRange)
 
   await toggleCalendar.click()
   await calendar.getByRole('button', { name: 'Tuesday, December 8, 2026' }).click()
   await expect
-    .poll(() => requests.slice(beforeRange))
+    .poll(() => historicalRequests().slice(beforeRange))
     .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
 
   const beforePreferences = requests.length
@@ -200,16 +212,17 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await page.getByRole('switch', { name: 'Dark mode' }).click()
   await expect.poll(colours).not.toEqual(lightColours)
   const darkColours = await colours()
-  await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Deutsch')
-  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Български')
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 г. - 08.12.2026 г.')
   expect(await colours()).toEqual(darkColours)
   expect(requests).toHaveLength(beforePreferences)
 
+  const historicalBeforeReload = historicalRequests().length
   await page.reload()
   await expect
-    .poll(() => requests.slice(beforePreferences))
+    .poll(() => historicalRequests().slice(historicalBeforeReload))
     .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
-  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 г. - 08.12.2026 г.')
   expect(await colours()).toEqual(darkColours)
 })
 
@@ -259,6 +272,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
         [1440, 900],
       ] as const) {
         await page.setViewportSize({ width, height })
+        await tags.first().scrollIntoViewIfNeeded()
         const dams = (await page
           .getByRole('combobox', { name: damLabel, exact: true })
           .boundingBox())!

@@ -5,6 +5,7 @@
   "dams": {
     "waterFlowHeading": "Dam levels and water flow",
     "selectionHeading": "Choose dams and time period",
+    "todayLevelsHeading": "Todays levels",
     "empty": "No dams are available.",
     "catalogueError": "Something went wrong."
   }

@@ -55,17 +55,17 @@ describe('application preferences', () => {
   })
 
   it('keeps a valid locale when the stored theme is invalid', () => {
-    localStorage.setItem(localeKey, 'de')
+    localStorage.setItem(localeKey, 'en')
     localStorage.setItem(themeKey, 'sepia')
 
     const { preferences } = setup()
 
-    expect(preferences.locale.value).toBe('de')
+    expect(preferences.locale.value).toBe('en')
     expect(preferences.theme.value).toBe('light')
   })
 
   it('keeps a valid saved theme when the locale is invalid', () => {
-    localStorage.setItem(localeKey, 'fr')
+    localStorage.setItem(localeKey, 'de')
     localStorage.setItem(themeKey, 'dark')
 
     const { preferences } = setup()
@@ -78,12 +78,12 @@ describe('application preferences', () => {
     const changeSystemTheme = stubSystemTheme(true)
     const { preferences } = setup()
 
-    preferences.setLocale('es')
+    preferences.setLocale('en')
     preferences.setLocale(null)
     preferences.setLocale(undefined)
-    expect(preferences.locale.value).toBe('es')
-    expect(preferences.onyxLocale.value).toBe('es-ES')
-    expect(localStorage.getItem(localeKey)).toBe('es')
+    expect(preferences.locale.value).toBe('en')
+    expect(preferences.onyxLocale.value).toBe('en-US')
+    expect(localStorage.getItem(localeKey)).toBe('en')
     expect(localStorage.getItem(themeKey)).toBeNull()
 
     preferences.setTheme('light')
@@ -91,7 +91,7 @@ describe('application preferences', () => {
     changeSystemTheme(true)
     expect(preferences.theme.value).toBe('light')
     expect(localStorage.getItem(themeKey)).toBe('light')
-    expect(localStorage.getItem(localeKey)).toBe('es')
+    expect(localStorage.getItem(localeKey)).toBe('en')
   })
 
   it('stops reacting to OS changes after disposal', () => {
@@ -144,10 +144,10 @@ describe('application preferences', () => {
     )
     try {
       expect(view.findAll('span').map((node) => node.text())).toEqual(['bg/light', 'bg/light'])
-      preferences.setLocale('de')
+      preferences.setLocale('en')
       preferences.setTheme('dark')
       await view.vm.$nextTick()
-      expect(view.findAll('span').map((node) => node.text())).toEqual(['de/dark', 'de/dark'])
+      expect(view.findAll('span').map((node) => node.text())).toEqual(['en/dark', 'en/dark'])
     } finally {
       view.unmount()
     }
