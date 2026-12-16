@@ -6,16 +6,13 @@ import type { Theme } from '@/composables/usePreferences'
 import type { Locale } from '@/i18n/languages'
 
 import bg from './locales/bg.json'
-import de from './locales/de.json'
 import en from './locales/en.json'
-import es from './locales/es.json'
-import it from './locales/it.json'
 
 defineProps<{ locale: Locale; theme: Theme }>()
 
 const emit = defineEmits<{ change: [theme: Theme] }>()
 
-const messages = { bg, de, en, es, it }
+const messages = { bg, en }
 </script>
 
 <template>

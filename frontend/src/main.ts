@@ -5,9 +5,6 @@ import 'sit-onyx/global.css'
 import { createApp, watchEffect } from 'vue'
 import { createOnyx } from 'sit-onyx'
 import bgBG from 'sit-onyx/locales/bg-BG.json'
-import deDE from 'sit-onyx/locales/de-DE.json'
-import esES from 'sit-onyx/locales/es-ES.json'
-import itIT from 'sit-onyx/locales/it-IT.json'
 
 import App from './App.vue'
 import { useErrorToast } from './composables/useErrorToast'
@@ -35,7 +32,7 @@ app.use(
     router,
     i18n: {
       locale: preferences.onyxLocale,
-      messages: { 'bg-BG': bgBG, 'de-DE': deDE, 'es-ES': esES, 'it-IT': itIT },
+      messages: { 'bg-BG': bgBG },
     },
   }),
 )

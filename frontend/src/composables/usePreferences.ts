@@ -5,14 +5,11 @@ import { isLocale, languages } from '@/i18n/languages'
 import type { Locale } from '@/i18n/languages'
 
 import bg from '@/i18n/bg.json'
-import de from '@/i18n/de.json'
 import en from '@/i18n/en.json'
-import es from '@/i18n/es.json'
-import it from '@/i18n/it.json'
 
 const localeKey = 'bluegauge.locale'
 const themeKey = 'bluegauge.theme'
-const messages = { bg, de, en, es, it }
+const messages = { bg, en }
 
 export type Theme = 'light' | 'dark'
 

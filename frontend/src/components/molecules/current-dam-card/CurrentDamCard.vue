@@ -11,10 +11,7 @@ import type { Locale } from '@/i18n/languages'
 import type { DamMeasurement } from '@/services/dams'
 
 import bg from './locales/bg.json'
-import de from './locales/de.json'
 import en from './locales/en.json'
-import es from './locales/es.json'
-import it from './locales/it.json'
 
 interface CurrentDamCardProps {
   name: string
@@ -26,7 +23,7 @@ interface CurrentDamCardProps {
 }
 
 const props = defineProps<CurrentDamCardProps>()
-const messages = { bg, de, en, es, it }
+const messages = { bg, en }
 const labels = computed(() => messages[props.locale])
 
 const fractionDigits = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
@@ -62,7 +59,7 @@ const trend = computed(() => {
 
 <template>
   <OnyxCard class="current-dam-card" :style="{ '--dam-colour': colour }" :aria-busy="loading">
-    <OnyxHeadline is="h2">{{ name }}</OnyxHeadline>
+    <OnyxHeadline is="h2" show-as="h3">{{ name }}</OnyxHeadline>
 
     <div v-if="loading" class="card-skeleton" aria-hidden="true">
       <OnyxSkeleton class="skeleton-line" />
@@ -79,6 +76,18 @@ const trend = computed(() => {
         <dd class="filling-value">{{ filling }}</dd>
       </div>
       <div>
+        <dt>{{ labels.fillingChange }}</dt>
+        <dd>{{ labels.unavailable }}</dd>
+      </div>
+      <div>
+        <dt>{{ labels.inflow }}</dt>
+        <dd>{{ formatFlow(measurement?.inflow) }}</dd>
+      </div>
+      <div>
+        <dt>{{ labels.outflow }}</dt>
+        <dd>{{ formatFlow(measurement?.outflow) }}</dd>
+      </div>
+      <div>
         <dt>{{ labels.trend }}</dt>
         <dd class="trend">
           <OnyxIcon
@@ -90,14 +99,6 @@ const trend = computed(() => {
           />
           <span>{{ trend?.label ?? labels.unavailable }}</span>
         </dd>
-      </div>
-      <div>
-        <dt>{{ labels.inflow }}</dt>
-        <dd>{{ formatFlow(measurement?.inflow) }}</dd>
-      </div>
-      <div>
-        <dt>{{ labels.outflow }}</dt>
-        <dd>{{ formatFlow(measurement?.outflow) }}</dd>
       </div>
     </dl>
   </OnyxCard>

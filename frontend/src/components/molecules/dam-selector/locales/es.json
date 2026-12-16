@@ -1,7 +1,0 @@
-{
-  "label": "Embalses",
-  "listLabel": "Embalses disponibles",
-  "placeholder": "Elige los embalses que quieres consultar",
-  "selectionRequired": "Debes seleccionar al menos 1 embalse",
-  "counter": "{count} de {max} embalses seleccionados"
-}

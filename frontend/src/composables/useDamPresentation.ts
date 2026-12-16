@@ -2,13 +2,10 @@ import { computed } from 'vue'
 import type { Ref } from 'vue'
 
 import bg from '@/i18n/dams/bg.json'
-import de from '@/i18n/dams/de.json'
 import en from '@/i18n/dams/en.json'
-import es from '@/i18n/dams/es.json'
-import it from '@/i18n/dams/it.json'
 import type { Locale } from '@/i18n/languages'
 
-const names: Record<Locale, Record<string, string>> = { bg, de, en, es, it }
+const names: Record<Locale, Record<string, string>> = { bg, en }
 
 export function useDamPresentation(
   catalogue: Readonly<Ref<readonly string[]>>,

@@ -9,9 +9,6 @@ const today = '2026-12-15'
 const languageLabels = [
   ['bg', 'Язовири', 'Период'],
   ['en', 'Dams', 'Period'],
-  ['de', 'Stauseen', 'Zeitraum'],
-  ['es', 'Embalses', 'Período'],
-  ['it', 'Dighe', 'Periodo'],
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -200,8 +197,8 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await page.getByRole('switch', { name: 'Dark mode' }).click()
   await expect.poll(colours).not.toEqual(lightColours)
   const darkColours = await colours()
-  await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Deutsch')
-  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Български')
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 г. - 08.12.2026 г.')
   expect(await colours()).toEqual(darkColours)
   expect(requests).toHaveLength(beforePreferences)
 
@@ -209,7 +206,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await expect
     .poll(() => requests.slice(beforePreferences))
     .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
-  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 - 08.12.2026')
+  await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 г. - 08.12.2026 г.')
   expect(await colours()).toEqual(darkColours)
 })
 

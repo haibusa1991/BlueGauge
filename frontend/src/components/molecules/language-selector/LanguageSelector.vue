@@ -5,16 +5,13 @@ import { languages } from '@/i18n/languages'
 import type { Locale } from '@/i18n/languages'
 
 import bg from './locales/bg.json'
-import de from './locales/de.json'
 import en from './locales/en.json'
-import es from './locales/es.json'
-import it from './locales/it.json'
 
 defineProps<{ locale: Locale }>()
 
 const emit = defineEmits<{ change: [locale: Locale | null | undefined] }>()
 
-const messages = { bg, de, en, es, it }
+const messages = { bg, en }
 const options = [...languages]
 </script>
 

@@ -6,10 +6,7 @@ import { computed, ref } from 'vue'
 import type { Locale } from '@/i18n/languages'
 
 import bg from './locales/bg.json'
-import de from './locales/de.json'
 import en from './locales/en.json'
-import es from './locales/es.json'
-import it from './locales/it.json'
 
 const props = defineProps<{
   options: SelectOption<string>[]
@@ -24,7 +21,7 @@ const emit = defineEmits<{ change: [codes: string[] | null | undefined] }>()
 
 const colourDot =
   '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="var(--dam-colour)" /></svg>'
-const messages = { bg, de, en, es, it }
+const messages = { bg, en }
 const labels = computed(() => messages[props.locale])
 const selectionChanged = ref(false)
 const selectedValues = computed(() => [...props.selectedCodes])
