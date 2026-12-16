@@ -13,7 +13,7 @@ import type { DamMeasurement } from '@/services/dams'
 import bg from './locales/bg.json'
 import en from './locales/en.json'
 
-interface CurrentDamCardProps {
+export interface CurrentDamCardData {
   name: string
   colour?: string
   locale: Locale
@@ -22,17 +22,17 @@ interface CurrentDamCardProps {
   measurement?: DamMeasurement
 }
 
-const props = defineProps<CurrentDamCardProps>()
+const props = defineProps<{ data: CurrentDamCardData }>()
 const messages = { bg, en }
-const labels = computed(() => messages[props.locale])
+const labels = computed(() => messages[props.data.locale])
 
 const fractionDigits = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-const numberFormat = computed(() => new Intl.NumberFormat(props.locale, fractionDigits))
+const numberFormat = computed(() => new Intl.NumberFormat(props.data.locale, fractionDigits))
 const percentageFormat = computed(
-  () => new Intl.NumberFormat(props.locale, { ...fractionDigits, style: 'unit', unit: 'percent' }),
+  () => new Intl.NumberFormat(props.data.locale, { ...fractionDigits, style: 'unit', unit: 'percent' }),
 )
 const filling = computed(() => {
-  const value = props.measurement?.currentLevel
+  const value = props.data.measurement?.currentLevel
   return value == null ? labels.value.unavailable : percentageFormat.value.format(value)
 })
 
@@ -49,7 +49,7 @@ const trendIcons = {
 }
 
 const trend = computed(() => {
-  const code = props.measurement?.currentTrend
+  const code = props.data.measurement?.currentTrend
   if (!code || !Object.hasOwn(trendIcons, code)) return
 
   const direction = code as keyof typeof trendIcons
@@ -58,10 +58,14 @@ const trend = computed(() => {
 </script>
 
 <template>
-  <OnyxCard class="current-dam-card" :style="{ '--dam-colour': colour }" :aria-busy="loading">
-    <OnyxHeadline is="h2">{{ name }}</OnyxHeadline>
+  <OnyxCard
+    class="current-dam-card"
+    :style="{ '--dam-colour': data.colour }"
+    :aria-busy="data.loading"
+  >
+    <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
 
-    <div v-if="loading" class="card-skeleton" aria-hidden="true">
+    <div v-if="data.loading" class="card-skeleton" aria-hidden="true">
       <OnyxSkeleton class="skeleton-line" />
       <OnyxSkeleton class="skeleton-filling" />
       <OnyxSkeleton class="skeleton-line" />
@@ -69,7 +73,7 @@ const trend = computed(() => {
     <dl v-else class="card-values">
       <div>
         <dt>{{ labels.observationDate }}</dt>
-        <dd>{{ observationDate }}</dd>
+        <dd>{{ data.observationDate }}</dd>
       </div>
       <div>
         <dt>{{ labels.filling }}</dt>
@@ -77,11 +81,11 @@ const trend = computed(() => {
       </div>
       <div>
         <dt>{{ labels.inflow }}</dt>
-        <dd>{{ formatFlow(measurement?.currentInflow) }}</dd>
+        <dd>{{ formatFlow(data.measurement?.currentInflow) }}</dd>
       </div>
       <div>
         <dt>{{ labels.outflow }}</dt>
-        <dd>{{ formatFlow(measurement?.currentOutflow) }}</dd>
+        <dd>{{ formatFlow(data.measurement?.currentOutflow) }}</dd>
       </div>
       <div>
         <dt>{{ labels.trend }}</dt>

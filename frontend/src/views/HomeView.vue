@@ -2,7 +2,9 @@
 import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
 import { computed, defineAsyncComponent } from 'vue'
 
-import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
+import CurrentDamCard, {
+  type CurrentDamCardData,
+} from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
 import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-selector/DamSelector.vue'
 import HistoricalPeriodSelector, {
   type HistoricalPeriodSelectorData,
@@ -55,6 +57,21 @@ const damSelectorData = computed<DamSelectorData>(() => ({
 const damNames = computed(() =>
   Object.fromEntries(options.value.map(({ value, label }) => [value, label])),
 )
+
+const currentDamCards = computed<{ code: string; data: CurrentDamCardData }[]>(() =>
+  selectedCodes.value.map((code) => ({
+    code,
+    data: {
+      name: damNames.value[code] ?? code,
+      colour: colours.value[code],
+      locale: locale.value,
+      observationDate: todayLabel.value,
+      loading: currentLoading.value,
+      measurement: currentMeasurements.value[code],
+    },
+  })),
+)
+
 const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
   usePeriodSelection()
 
@@ -106,21 +123,12 @@ const historicalDams = computed(() =>
       </div>
     </OnyxCard>
 
-    <div v-if="selectedCodes.length" class="current-dam-grid">
+    <div v-if="currentDamCards.length" class="current-dam-grid">
       <OnyxHeadline is="h1" class="current-dam-heading">
         {{ messages[locale].dams.todayLevelsHeading }}
       </OnyxHeadline>
 
-      <CurrentDamCard
-        v-for="code in selectedCodes"
-        :key="code"
-        :name="damNames[code] ?? code"
-        :colour="colours[code]"
-        :locale="locale"
-        :observation-date="todayLabel"
-        :loading="currentLoading"
-        :measurement="currentMeasurements[code]"
-      />
+      <CurrentDamCard v-for="{ code, data } in currentDamCards" :key="code" :data="data" />
     </div>
 
     <HistoricalDamCard
