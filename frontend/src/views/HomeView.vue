@@ -3,7 +3,7 @@ import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
 import { computed, defineAsyncComponent } from 'vue'
 
 import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
-import DamSelector from '@/components/molecules/dam-selector/DamSelector.vue'
+import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-selector/DamSelector.vue'
 import HistoricalPeriodSelector from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
 import { getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
@@ -40,6 +40,16 @@ const todayLabel = computed(() => {
   }).format(new Date(`${date}T00:00:00Z`))
 })
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
+
+const damSelectorData = computed<DamSelectorData>(() => ({
+  options: options.value,
+  selectedCodes: selectedCodes.value,
+  colours: colours.value,
+  maxSelectedDams,
+  skeleton: catalogueStatus.value === 'loading',
+  locale: locale.value,
+}))
+
 const damNames = computed(() =>
   Object.fromEntries(options.value.map(({ value, label }) => [value, label])),
 )
@@ -68,15 +78,7 @@ const historicalDams = computed(() =>
       </OnyxHeadline>
       <div class="selection-controls">
         <div class="selection-group dam-controls">
-          <DamSelector
-            :options="options"
-            :selected-codes="selectedCodes"
-            :colours="colours"
-            :max-selected-dams="maxSelectedDams"
-            :skeleton="catalogueStatus === 'loading'"
-            :locale="locale"
-            @change="setSelectedCodes"
-          />
+          <DamSelector :data="damSelectorData" @change="setSelectedCodes" />
           <p v-if="catalogueStatus === 'empty'" class="onyx-text" role="status">
             {{ messages[locale].dams.empty }}
           </p>
