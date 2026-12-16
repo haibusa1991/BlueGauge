@@ -7,14 +7,15 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { OnyxIcon } from 'sit-onyx'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import CurrentDamCard from '../CurrentDamCard.vue'
+import CurrentDamCard, { type CurrentDamCardData } from '../CurrentDamCard.vue'
 
-const props = {
+const data: CurrentDamCardData = {
   name: 'Iskar',
   observationDate: '15 December 2026',
   locale: 'en',
   loading: false,
-} as const
+}
+
 const measurement = {
   currentLevel: 78.45,
   currentInflow: 12.35,
@@ -33,7 +34,7 @@ function displayedValues(card: ReturnType<typeof mount<typeof CurrentDamCard>>) 
 
 describe('CurrentDamCard', () => {
   it('formats the supplied measurements and retains numeric zeroes when changing locale', async () => {
-    const card = mount(CurrentDamCard, { props: { ...props, measurement } })
+    const card = mount(CurrentDamCard, { props: { data: { ...data, measurement } } })
 
     expect(displayedValues(card)).toEqual({
       'Observation date': '15 December 2026',
@@ -43,7 +44,14 @@ describe('CurrentDamCard', () => {
       Trend: 'Unavailable',
     })
 
-    await card.setProps({ locale: 'bg', name: 'Искър', observationDate: '15 декември 2026 г.' })
+    const bulgarianData: CurrentDamCardData = {
+      ...data,
+      locale: 'bg',
+      name: 'Искър',
+      observationDate: '15 декември 2026 г.',
+      measurement,
+    }
+    await card.setProps({ data: bulgarianData })
     expect(card.get('h2').text()).toBe('Искър')
     expect(displayedValues(card)).toEqual({
       'Дата на наблюдение': '15 декември 2026 г.',
@@ -53,7 +61,9 @@ describe('CurrentDamCard', () => {
       Тенденция: 'Няма данни',
     })
 
-    await card.setProps({ measurement: { ...measurement, currentLevel: 0 } })
+    await card.setProps({
+      data: { ...bulgarianData, measurement: { ...measurement, currentLevel: 0 } },
+    })
     expect(displayedValues(card).Запълненост).toBe('0,00%')
   })
 
@@ -63,7 +73,7 @@ describe('CurrentDamCard', () => {
     ['UNCHANGED', 'No change', iconArrowSmallRight],
   ])('pairs %s with its label and decorative icon', (trend, label, icon) => {
     const card = mount(CurrentDamCard, {
-      props: { ...props, measurement: { ...measurement, currentTrend: trend } },
+      props: { data: { ...data, measurement: { ...measurement, currentTrend: trend } } },
     })
 
     expect(displayedValues(card).Trend).toBe(label)
@@ -74,7 +84,7 @@ describe('CurrentDamCard', () => {
 
   it.each([null, 'UNKNOWN', 'constructor'])('shows no icon for the trend %s', (trend) => {
     const card = mount(CurrentDamCard, {
-      props: { ...props, measurement: { ...measurement, currentTrend: trend } },
+      props: { data: { ...data, measurement: { ...measurement, currentTrend: trend } } },
     })
 
     expect(displayedValues(card).Trend).toBe('Unavailable')
@@ -82,13 +92,13 @@ describe('CurrentDamCard', () => {
   })
 
   it('keeps the name visible while loading and shows unavailable measurements after a failed request', async () => {
-    const card = mount(CurrentDamCard, { props: { ...props, loading: true } })
+    const card = mount(CurrentDamCard, { props: { data: { ...data, loading: true } } })
 
     expect(card.attributes('aria-busy')).toBe('true')
     expect(card.get('h2').text()).toBe('Iskar')
     expect(card.find('dl').exists()).toBe(false)
 
-    await card.setProps({ loading: false })
+    await card.setProps({ data })
     expect(card.attributes('aria-busy')).toBe('false')
     expect(displayedValues(card)).toEqual({
       'Observation date': '15 December 2026',

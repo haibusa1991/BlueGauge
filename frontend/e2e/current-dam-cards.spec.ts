@@ -96,7 +96,7 @@ test('restores today’s cards and keeps their data when the historical period c
   expect(requests).toHaveLength(2)
 
   const accent = await cards.last().evaluate((card) => getComputedStyle(card).borderTopColor)
-  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await page.getByRole('switch').click()
   await expect
     .poll(() => cards.last().evaluate((card) => getComputedStyle(card).borderTopColor))
     .not.toBe(accent)
