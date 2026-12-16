@@ -32,7 +32,6 @@ describe('CurrentDamCard', () => {
     expect(displayedValues(card)).toEqual({
       'Observation date': '15 December 2026',
       Filling: '78.45%',
-      'Daily filling change': 'Unavailable',
       'Average daily inflow': '12.35 m³/s',
       'Average daily outflow': '0.00 m³/s',
       Trend: 'Unavailable',
@@ -43,7 +42,6 @@ describe('CurrentDamCard', () => {
     expect(displayedValues(card)).toEqual({
       'Дата на наблюдение': '15 декември 2026 г.',
       Запълненост: '78,45%',
-      'Дневна промяна в запълнеността': 'Няма данни',
       'Среднодневен приток': '12,35 м³/с',
       'Среднодневен отток': '0,00 м³/с',
       Тенденция: 'Няма данни',
@@ -89,7 +87,6 @@ describe('CurrentDamCard', () => {
     expect(displayedValues(card)).toEqual({
       'Observation date': '15 December 2026',
       Filling: 'Unavailable',
-      'Daily filling change': 'Unavailable',
       'Average daily inflow': 'Unavailable',
       'Average daily outflow': 'Unavailable',
       Trend: 'Unavailable',

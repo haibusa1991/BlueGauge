@@ -59,7 +59,7 @@ const trend = computed(() => {
 
 <template>
   <OnyxCard class="current-dam-card" :style="{ '--dam-colour': colour }" :aria-busy="loading">
-    <OnyxHeadline is="h2" show-as="h3">{{ name }}</OnyxHeadline>
+    <OnyxHeadline is="h2">{{ name }}</OnyxHeadline>
 
     <div v-if="loading" class="card-skeleton" aria-hidden="true">
       <OnyxSkeleton class="skeleton-line" />
@@ -74,10 +74,6 @@ const trend = computed(() => {
       <div>
         <dt>{{ labels.filling }}</dt>
         <dd class="filling-value">{{ filling }}</dd>
-      </div>
-      <div>
-        <dt>{{ labels.fillingChange }}</dt>
-        <dd>{{ labels.unavailable }}</dd>
       </div>
       <div>
         <dt>{{ labels.inflow }}</dt>
