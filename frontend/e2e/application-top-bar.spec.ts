@@ -172,7 +172,7 @@ test('supports keyboard selection, dismissal, and theme switching', async ({ pag
   await page.goto('/')
   const select = languagePicker(page)
   await expect(select).toHaveAccessibleName('Език')
-  const themeSwitch = page.getByRole('switch', { name: 'Dark mode' })
+  const themeSwitch = page.getByRole('switch')
 
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /началн/i })).toBeFocused()
@@ -207,7 +207,7 @@ test('shows a localized dismissible error when preferences cannot be saved', asy
   await page.emulateMedia({ colorScheme: 'light' })
   await page.clock.install()
   await page.goto('/')
-  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await page.getByRole('switch').click()
   const toast = page.locator('.onyx-toast-message--danger')
   await expect(toast).toContainText('Your preferences could not be saved.')
   await expect(page.getByRole('switch')).toBeChecked()

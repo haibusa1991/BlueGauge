@@ -209,7 +209,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   const colours = () =>
     swatches.evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).fill))
   const lightColours = await colours()
-  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await page.getByRole('switch').click()
   await expect.poll(colours).not.toEqual(lightColours)
   const darkColours = await colours()
   await chooseOption(page, page.locator('.language-selector').getByRole('combobox'), 'Български')

@@ -2,9 +2,13 @@
 import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
 import { computed, defineAsyncComponent } from 'vue'
 
-import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
-import DamSelector from '@/components/molecules/dam-selector/DamSelector.vue'
-import HistoricalPeriodSelector from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
+import CurrentDamCard, {
+  type CurrentDamCardData,
+} from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
+import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-selector/DamSelector.vue'
+import HistoricalPeriodSelector, {
+  type HistoricalPeriodSelectorData,
+} from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
 import { getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
 import { useDamSelection } from '@/composables/useDamSelection'
@@ -40,11 +44,46 @@ const todayLabel = computed(() => {
   }).format(new Date(`${date}T00:00:00Z`))
 })
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
+
+const damSelectorData = computed<DamSelectorData>(() => ({
+  options: options.value,
+  selectedCodes: selectedCodes.value,
+  colours: colours.value,
+  maxSelectedDams,
+  skeleton: catalogueStatus.value === 'loading',
+  locale: locale.value,
+}))
+
 const damNames = computed(() =>
   Object.fromEntries(options.value.map(({ value, label }) => [value, label])),
 )
+
+const currentDamCards = computed<{ code: string; data: CurrentDamCardData }[]>(() =>
+  selectedCodes.value.map((code) => ({
+    code,
+    data: {
+      name: damNames.value[code] ?? code,
+      colour: colours.value[code],
+      locale: locale.value,
+      observationDate: todayLabel.value,
+      loading: currentLoading.value,
+      measurement: currentMeasurements.value[code],
+    },
+  })),
+)
+
 const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
   usePeriodSelection()
+
+const historicalPeriodSelectorData = computed<HistoricalPeriodSelectorData>(() => ({
+  period: id.value,
+  customDay: customDay.value,
+  customRange: customRange.value,
+  pickerMax: pickerMax.value,
+  skeleton: catalogueStatus.value === 'loading',
+  locale: locale.value,
+}))
+
 const historicalDams = computed(() =>
   selectedCodes.value.map((code) => ({
     code,
@@ -68,27 +107,14 @@ const historicalDams = computed(() =>
       </OnyxHeadline>
       <div class="selection-controls">
         <div class="selection-group dam-controls">
-          <DamSelector
-            :options="options"
-            :selected-codes="selectedCodes"
-            :colours="colours"
-            :max-selected-dams="maxSelectedDams"
-            :skeleton="catalogueStatus === 'loading'"
-            :locale="locale"
-            @change="setSelectedCodes"
-          />
+          <DamSelector :data="damSelectorData" @change="setSelectedCodes" />
           <p v-if="catalogueStatus === 'empty'" class="onyx-text" role="status">
             {{ messages[locale].dams.empty }}
           </p>
         </div>
         <div class="selection-group">
           <HistoricalPeriodSelector
-            :period="id"
-            :custom-day="customDay"
-            :custom-range="customRange"
-            :picker-max="pickerMax"
-            :skeleton="catalogueStatus === 'loading'"
-            :locale="locale"
+            :data="historicalPeriodSelectorData"
             @change="setPeriod"
             @change-day="setCustomDay"
             @change-range="setCustomRange"
@@ -97,21 +123,12 @@ const historicalDams = computed(() =>
       </div>
     </OnyxCard>
 
-    <div v-if="selectedCodes.length" class="current-dam-grid">
+    <div v-if="currentDamCards.length" class="current-dam-grid">
       <OnyxHeadline is="h1" class="current-dam-heading">
         {{ messages[locale].dams.todayLevelsHeading }}
       </OnyxHeadline>
 
-      <CurrentDamCard
-        v-for="code in selectedCodes"
-        :key="code"
-        :name="damNames[code] ?? code"
-        :colour="colours[code]"
-        :locale="locale"
-        :observation-date="todayLabel"
-        :loading="currentLoading"
-        :measurement="currentMeasurements[code]"
-      />
+      <CurrentDamCard v-for="{ code, data } in currentDamCards" :key="code" :data="data" />
     </div>
 
     <HistoricalDamCard

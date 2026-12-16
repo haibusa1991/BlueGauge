@@ -8,33 +8,34 @@ import type { Locale } from '@/i18n/languages'
 import bg from './locales/bg.json'
 import en from './locales/en.json'
 
-const props = defineProps<{
+export interface DamSelectorData {
   options: SelectOption<string>[]
   selectedCodes: readonly string[]
   colours: Readonly<Record<string, string>>
   maxSelectedDams: number
   skeleton: boolean
   locale: Locale
-}>()
+}
 
+const props = defineProps<{ data: DamSelectorData }>()
 const emit = defineEmits<{ change: [codes: string[] | null | undefined] }>()
 
 const colourDot =
   '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="var(--dam-colour)" /></svg>'
 const messages = { bg, en }
-const labels = computed(() => messages[props.locale])
+const labels = computed(() => messages[props.data.locale])
 const selectionChanged = ref(false)
-const selectedValues = computed(() => [...props.selectedCodes])
+const selectedValues = computed(() => [...props.data.selectedCodes])
 const selectedDams = computed(() =>
   selectedValues.value.flatMap((code) => {
-    const option = props.options.find(({ value }) => value === code)
+    const option = props.data.options.find(({ value }) => value === code)
     return option ? [option] : []
   }),
 )
 const counterLabel = computed(() =>
   labels.value.counter
     .replace('{count}', String(selectedValues.value.length))
-    .replace('{max}', String(props.maxSelectedDams)),
+    .replace('{max}', String(props.data.maxSelectedDams)),
 )
 
 function updateSelection(codes: string[] | null | undefined) {
@@ -50,27 +51,27 @@ function updateSelection(codes: string[] | null | undefined) {
       :key="value"
       :label="label"
       :icon="colourDot"
-      :style="{ '--dam-colour': colours[value] }"
+      :style="{ '--dam-colour': data.colours[value] }"
       role="listitem"
     />
   </div>
   <OnyxSelect
     class="dam-selector"
     :model-value="selectedValues"
-    :options="options"
+    :options="data.options"
     :label="labels.label"
     :list-label="labels.listLabel"
     :placeholder="labels.placeholder"
     :error="selectedValues.length === 0 ? labels.selectionRequired : undefined"
     :show-error="selectionChanged"
-    :skeleton="skeleton"
+    :skeleton="data.skeleton"
     multiple
     required
     keep-selection-order
     @update:model-value="updateSelection"
   >
     <template #bottomRight>
-      <span aria-hidden="true"> {{ selectedCodes.length }}/{{ maxSelectedDams }} </span>
+      <span aria-hidden="true"> {{ data.selectedCodes.length }}/{{ data.maxSelectedDams }} </span>
       <span class="onyx-visually-hidden" role="status">{{ counterLabel }}</span>
     </template>
   </OnyxSelect>

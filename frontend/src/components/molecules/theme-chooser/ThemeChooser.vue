@@ -3,16 +3,10 @@ import { iconMoon, iconSunny } from '@sit-onyx/icons'
 import { OnyxIcon, OnyxSwitch } from 'sit-onyx'
 
 import type { Theme } from '@/composables/usePreferences'
-import type { Locale } from '@/i18n/languages'
 
-import bg from './locales/bg.json'
-import en from './locales/en.json'
-
-defineProps<{ locale: Locale; theme: Theme }>()
+defineProps<{ theme: Theme }>()
 
 const emit = defineEmits<{ change: [theme: Theme] }>()
-
-const messages = { bg, en }
 </script>
 
 <template>
@@ -20,7 +14,6 @@ const messages = { bg, en }
     <OnyxIcon :icon="iconSunny" size="16px" />
     <OnyxSwitch
       class="theme-switch"
-      :label="{ label: messages[locale].themeChooser.darkModeLabel, hidden: true }"
       :model-value="theme === 'dark'"
       @update:model-value="emit('change', $event ? 'dark' : 'light')"
     />

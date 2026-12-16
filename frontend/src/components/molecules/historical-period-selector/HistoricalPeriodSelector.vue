@@ -10,15 +10,16 @@ import type { Locale } from '@/i18n/languages'
 import bg from './locales/bg.json'
 import en from './locales/en.json'
 
-const props = defineProps<{
+export interface HistoricalPeriodSelectorData {
   period: PeriodId
   customDay?: Date
   customRange?: Readonly<DateRange>
   pickerMax: Date
   skeleton: boolean
   locale: Locale
-}>()
+}
 
+const props = defineProps<{ data: HistoricalPeriodSelectorData }>()
 const emit = defineEmits<{
   change: [value: PeriodId | null | undefined]
   changeDay: [value: Date | undefined]
@@ -26,7 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const messages = { bg, en }
-const labels = computed(() => messages[props.locale])
+const labels = computed(() => messages[props.data.locale])
 const options = computed(() =>
   periodIds.map((value) => ({ value, label: labels.value.periods[value] })),
 )
@@ -34,30 +35,30 @@ const options = computed(() =>
 
 <template>
   <OnyxSelect
-    :model-value="period"
+    :model-value="data.period"
     :options="options"
     :label="labels.label"
     :list-label="labels.listLabel"
-    :skeleton="skeleton"
+    :skeleton="data.skeleton"
     alignment="full"
     hide-clear-icon
     @update:model-value="emit('change', $event)"
   />
   <OnyxUnstableDatePickerV2
-    v-if="!skeleton && period === 'customDay'"
-    :model-value="customDay"
+    v-if="!data.skeleton && data.period === 'customDay'"
+    :model-value="data.customDay"
     :label="labels.dayLabel"
-    :max="pickerMax"
+    :max="data.pickerMax"
     inputmode="none"
     selection-mode="single"
     @beforeinput.prevent
     @update:model-value="emit('changeDay', $event)"
   />
   <OnyxUnstableDatePickerV2
-    v-else-if="!skeleton && period === 'customPeriod'"
-    :model-value="customRange"
+    v-else-if="!data.skeleton && data.period === 'customPeriod'"
+    :model-value="data.customRange"
     :label="labels.rangeLabel"
-    :max="pickerMax"
+    :max="data.pickerMax"
     inputmode="none"
     selection-mode="range"
     @beforeinput.prevent
