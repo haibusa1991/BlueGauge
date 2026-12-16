@@ -4,7 +4,9 @@ import { computed, defineAsyncComponent } from 'vue'
 
 import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
 import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-selector/DamSelector.vue'
-import HistoricalPeriodSelector from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
+import HistoricalPeriodSelector, {
+  type HistoricalPeriodSelectorData,
+} from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
 import { getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
 import { useDamSelection } from '@/composables/useDamSelection'
@@ -55,6 +57,16 @@ const damNames = computed(() =>
 )
 const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
   usePeriodSelection()
+
+const historicalPeriodSelectorData = computed<HistoricalPeriodSelectorData>(() => ({
+  period: id.value,
+  customDay: customDay.value,
+  customRange: customRange.value,
+  pickerMax: pickerMax.value,
+  skeleton: catalogueStatus.value === 'loading',
+  locale: locale.value,
+}))
+
 const historicalDams = computed(() =>
   selectedCodes.value.map((code) => ({
     code,
@@ -85,12 +97,7 @@ const historicalDams = computed(() =>
         </div>
         <div class="selection-group">
           <HistoricalPeriodSelector
-            :period="id"
-            :custom-day="customDay"
-            :custom-range="customRange"
-            :picker-max="pickerMax"
-            :skeleton="catalogueStatus === 'loading'"
-            :locale="locale"
+            :data="historicalPeriodSelectorData"
             @change="setPeriod"
             @change-day="setCustomDay"
             @change-range="setCustomRange"
