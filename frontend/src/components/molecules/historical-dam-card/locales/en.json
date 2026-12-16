@@ -1,0 +1,7 @@
+{
+  "title": "Historical filling levels",
+  "dateAxis": "Observation date",
+  "levelAxis": "Filling level",
+  "unavailable": "Unavailable",
+  "empty": "No filling measurements available for this period."
+}

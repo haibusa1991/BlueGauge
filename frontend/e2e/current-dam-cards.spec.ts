@@ -39,7 +39,17 @@ test('restores today’s cards and keeps their data when the historical period c
   const requests = await mockDamApi(page, (route, query) => {
     if (query.get('from') === yesterday) {
       return route.fulfill({
-        json: [{ ISKAR: { levelPercentage: 10, inflow: 0, outflow: 0, trend: 'DECREASING' } }],
+        json: [
+          {
+            ISKAR: {
+              currentLevel: 10,
+              currentInflow: 0,
+              currentOutflow: 0,
+              currentTrend: 'DECREASING',
+              historicalLevels: { [yesterday]: 10 },
+            },
+          },
+        ],
       })
     }
   })
@@ -107,7 +117,16 @@ for (const response of ['omitted', 'failed'] as const) {
     await mockDamApi(page, (route) =>
       response === 'omitted'
         ? route.fulfill({
-            json: [{ ISKAR: { levelPercentage: 78.45, outflow: 0, trend: null } }],
+            json: [
+              {
+                ISKAR: {
+                  currentLevel: 78.45,
+                  currentOutflow: 0,
+                  currentTrend: null,
+                  historicalLevels: { [today]: 78.45 },
+                },
+              },
+            ],
           })
         : route.fulfill({ status: 503 }),
     )

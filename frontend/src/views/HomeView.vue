@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { OnyxCard, OnyxHeadline, OnyxPageLayout } from 'sit-onyx'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 
 import CurrentDamCard from '@/components/molecules/current-dam-card/CurrentDamCard.vue'
 import DamSelector from '@/components/molecules/dam-selector/DamSelector.vue'
@@ -12,11 +12,17 @@ import { usePeriodSelection } from '@/composables/usePeriodSelection'
 import { usePreferences } from '@/composables/usePreferences'
 import { messages } from '@/i18n/messages'
 
+const HistoricalDamCard = defineAsyncComponent(
+  () => import('@/components/molecules/historical-dam-card/HistoricalDamCard.vue'),
+)
+
 const { locale } = usePreferences()
 const {
   catalogue,
   selectedCodes,
   catalogueStatus,
+  measurements,
+  historyLoading,
   currentDate,
   currentMeasurements,
   currentLoading,
@@ -37,8 +43,16 @@ const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale
 const damNames = computed(() =>
   Object.fromEntries(options.value.map(({ value, label }) => [value, label])),
 )
-const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
+const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
   usePeriodSelection()
+const historicalDams = computed(() =>
+  selectedCodes.value.map((code) => ({
+    code,
+    name: damNames.value[code] ?? code,
+    colour: colours.value[code],
+    historicalLevels: measurements.value[code]?.historicalLevels,
+  })),
+)
 </script>
 
 <template>
@@ -99,6 +113,14 @@ const { id, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCusto
         :measurement="currentMeasurements[code]"
       />
     </div>
+
+    <HistoricalDamCard
+      v-if="dates && historicalDams.length"
+      :range="dates"
+      :dams="historicalDams"
+      :locale="locale"
+      :loading="historyLoading"
+    />
   </OnyxPageLayout>
 </template>
 

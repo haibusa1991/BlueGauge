@@ -38,6 +38,7 @@ export function createDamSelection(
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
   const historicalMeasurements = shallowRef<Partial<Record<string, DamMeasurement>>>({})
+  const historicalLoading = ref(false)
   const catalogueRequest = new AbortController()
   const currentData = useCurrentDamData(selectedCodes)
   const historicalRangeMatchesCurrent = computed(() => {
@@ -50,6 +51,9 @@ export function createDamSelection(
     historicalRangeMatchesCurrent.value
       ? currentData.measurements.value
       : historicalMeasurements.value,
+  )
+  const historyLoading = computed(() =>
+    historicalRangeMatchesCurrent.value ? currentData.loading.value : historicalLoading.value,
   )
 
   onMounted(async () => {
@@ -110,6 +114,7 @@ export function createDamSelection(
       if (catalogueStatus.value !== 'ready') return
 
       historicalMeasurements.value = {}
+      historicalLoading.value = false
 
       try {
         if (codes !== previousCodes) {
@@ -125,6 +130,7 @@ export function createDamSelection(
 
       const request = new AbortController()
       onCleanup(() => request.abort())
+      historicalLoading.value = true
 
       try {
         const data = await getDamData(codes, { from, to }, request.signal)
@@ -132,6 +138,8 @@ export function createDamSelection(
         if (!request.signal.aborted) historicalMeasurements.value = data
       } catch {
         // Measurements stay empty until the next successful request.
+      } finally {
+        if (!request.signal.aborted) historicalLoading.value = false
       }
     },
   )
@@ -143,6 +151,7 @@ export function createDamSelection(
     selectedCodes: readonly(selectedCodes),
     catalogueStatus: readonly(catalogueStatus),
     measurements: readonly(measurements),
+    historyLoading,
     currentDate: currentData.requestedDate,
     currentMeasurements: currentData.measurements,
     currentLoading: currentData.loading,

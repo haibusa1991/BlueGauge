@@ -1,8 +1,9 @@
 export interface DamMeasurement {
-  levelPercentage: number
-  inflow: number
-  outflow: number
-  trend: string | null
+  currentLevel: number | null
+  currentInflow: number
+  currentOutflow: number
+  currentTrend: string | null
+  historicalLevels: Partial<Record<string, number>>
 }
 
 export interface DamDateRange {

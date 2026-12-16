@@ -32,7 +32,7 @@ const percentageFormat = computed(
   () => new Intl.NumberFormat(props.locale, { ...fractionDigits, style: 'unit', unit: 'percent' }),
 )
 const filling = computed(() => {
-  const value = props.measurement?.levelPercentage
+  const value = props.measurement?.currentLevel
   return value == null ? labels.value.unavailable : percentageFormat.value.format(value)
 })
 
@@ -49,7 +49,7 @@ const trendIcons = {
 }
 
 const trend = computed(() => {
-  const code = props.measurement?.trend
+  const code = props.measurement?.currentTrend
   if (!code || !Object.hasOwn(trendIcons, code)) return
 
   const direction = code as keyof typeof trendIcons
@@ -77,11 +77,11 @@ const trend = computed(() => {
       </div>
       <div>
         <dt>{{ labels.inflow }}</dt>
-        <dd>{{ formatFlow(measurement?.inflow) }}</dd>
+        <dd>{{ formatFlow(measurement?.currentInflow) }}</dd>
       </div>
       <div>
         <dt>{{ labels.outflow }}</dt>
-        <dd>{{ formatFlow(measurement?.outflow) }}</dd>
+        <dd>{{ formatFlow(measurement?.currentOutflow) }}</dd>
       </div>
       <div>
         <dt>{{ labels.trend }}</dt>

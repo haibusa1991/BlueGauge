@@ -1,12 +1,14 @@
 package com.personal.bluegauge.restapi.controllers;
 
 import com.personal.bluegauge.core.services.MockDamService;
-import com.personal.bluegauge.core.services.MockDamService.DamMeasurement;
+import com.personal.bluegauge.core.services.MockDamService.DamData;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -31,17 +33,15 @@ public class MockDamController {
     }
 
     @GetMapping(DAMS_DATA)
-    public List<Map<String, DamMeasurement>> getDamData(
+    public List<Map<String, DamData>> getDamData(
             @RequestParam("dam") List<String> damCodes,
-            @RequestParam("from") String from,
-            @RequestParam("to") String to) {
-        // The mock measurements are fixed for every requested date range.
-
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
 		try {
 			sleep(500);
 	    } catch (InterruptedException e) {
 			throw new RuntimeException(e);
 		}
-		return mockDamService.getDamData(damCodes);
+		return mockDamService.getDamData(damCodes, from, to);
     }
 }
