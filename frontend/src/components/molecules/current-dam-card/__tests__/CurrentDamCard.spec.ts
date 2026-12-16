@@ -15,7 +15,13 @@ const props = {
   locale: 'en',
   loading: false,
 } as const
-const measurement = { levelPercentage: 78.45, inflow: 12.35, outflow: 0, trend: null }
+const measurement = {
+  currentLevel: 78.45,
+  currentInflow: 12.35,
+  currentOutflow: 0,
+  currentTrend: null,
+  historicalLevels: {},
+}
 
 enableAutoUnmount(afterEach)
 
@@ -47,7 +53,7 @@ describe('CurrentDamCard', () => {
       Тенденция: 'Няма данни',
     })
 
-    await card.setProps({ measurement: { ...measurement, levelPercentage: 0 } })
+    await card.setProps({ measurement: { ...measurement, currentLevel: 0 } })
     expect(displayedValues(card).Запълненост).toBe('0,00%')
   })
 
@@ -57,7 +63,7 @@ describe('CurrentDamCard', () => {
     ['UNCHANGED', 'No change', iconArrowSmallRight],
   ])('pairs %s with its label and decorative icon', (trend, label, icon) => {
     const card = mount(CurrentDamCard, {
-      props: { ...props, measurement: { ...measurement, trend } },
+      props: { ...props, measurement: { ...measurement, currentTrend: trend } },
     })
 
     expect(displayedValues(card).Trend).toBe(label)
@@ -68,7 +74,7 @@ describe('CurrentDamCard', () => {
 
   it.each([null, 'UNKNOWN', 'constructor'])('shows no icon for the trend %s', (trend) => {
     const card = mount(CurrentDamCard, {
-      props: { ...props, measurement: { ...measurement, trend } },
+      props: { ...props, measurement: { ...measurement, currentTrend: trend } },
     })
 
     expect(displayedValues(card).Trend).toBe('Unavailable')

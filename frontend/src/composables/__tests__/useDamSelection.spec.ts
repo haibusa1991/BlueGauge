@@ -9,8 +9,18 @@ const damKey = 'bluegauge.damCodes'
 const periodKey = 'bluegauge.historicalPeriod'
 const today = '2026-12-15'
 const codes = ['ISKAR', 'BATAK', 'SRECHENSKA_BARA', 'HRISTO_SMIRNENSKI', 'ALEXANDAR_STAMBOLIYSKI']
-const measurement = { levelPercentage: 0, inflow: 0, outflow: 0, trend: null }
+const measurement = {
+  currentLevel: 0,
+  currentInflow: 0,
+  currentOutflow: 0,
+  currentTrend: null,
+  historicalLevels: {},
+}
 const fetchMock = vi.fn<typeof fetch>()
+
+function measurementOn(date: string) {
+  return { ...measurement, historicalLevels: { [date]: 0 } }
+}
 
 function responseFor(input: Parameters<typeof fetch>[0]) {
   const url = new URL(String(input), 'http://localhost')
@@ -18,7 +28,10 @@ function responseFor(input: Parameters<typeof fetch>[0]) {
   if (url.pathname === '/api/v1/dams') return Response.json(codes)
 
   const selected = url.searchParams.get('dam')?.split(',') ?? []
-  return Response.json(selected.map((code) => ({ [code]: measurement })))
+  const date = url.searchParams.get('from')
+  return Response.json(
+    selected.map((code) => ({ [code]: date ? measurementOn(date) : measurement })),
+  )
 }
 
 function measurementRequests() {
@@ -112,8 +125,8 @@ describe('dam and period state', () => {
       ]),
     )
     expect(dams.currentDate.value).toBe(today)
-    expect(dams.currentMeasurements.value.BATAK).toEqual(measurement)
-    expect(dams.measurements.value.BATAK).toEqual(measurement)
+    expect(dams.currentMeasurements.value.BATAK).toEqual(measurementOn(today))
+    expect(dams.measurements.value.BATAK).toEqual(measurementOn('2026-12-01'))
   })
 
   it('restores the saved period when the dam selection was explicitly cleared', async () => {
@@ -209,8 +222,43 @@ describe('dam and period state', () => {
     )
     oldResponse.resolve(Response.json([{ ISKAR: measurement }]))
     await flushPromises()
-    expect(dams.currentMeasurements.value).toEqual({ BATAK: measurement })
-    expect(dams.measurements.value).toEqual({ BATAK: measurement })
+    expect(dams.currentMeasurements.value).toEqual({ BATAK: measurementOn(today) })
+    expect(dams.measurements.value).toEqual({ BATAK: measurementOn('2026-12-14') })
+  })
+
+  it('discards a stale history response and clears loading after a failed range request', async () => {
+    const { dams, period, showError } = setup()
+    await flushPromises()
+    dams.setSelectedCodes(['ISKAR'])
+    await flushPromises()
+
+    const stale = Promise.withResolvers<Response>()
+    const active = Promise.withResolvers<Response>()
+    fetchMock.mockReturnValueOnce(stale.promise).mockReturnValueOnce(active.promise)
+    period.setPeriod('lastWeek')
+    await nextTick()
+    expect(dams.historyLoading.value).toBe(true)
+    expect(dams.measurements.value).toEqual({})
+
+    period.setPeriod('lastMonth')
+    await nextTick()
+    expect(measurementRequests().map(({ query }) => query)).toEqual([
+      { dam: 'ISKAR', from: today, to: today },
+      { dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' },
+      { dam: 'ISKAR', from: '2026-11-01', to: '2026-11-30' },
+    ])
+    expect(measurementRequests()[1]?.signal?.aborted).toBe(true)
+    stale.resolve(Response.json([{ ISKAR: measurementOn('2026-12-08') }]))
+    await flushPromises()
+    expect(dams.measurements.value).toEqual({})
+    expect(dams.historyLoading.value).toBe(true)
+
+    active.resolve(new Response(null, { status: 503 }))
+    await flushPromises()
+    expect(dams.historyLoading.value).toBe(false)
+    expect(dams.measurements.value).toEqual({})
+    expect(dams.currentMeasurements.value).toEqual({ ISKAR: measurementOn(today) })
+    expect(showError).not.toHaveBeenCalled()
   })
 
   it('shares the pending and completed current request with single-day history for today', async () => {
@@ -224,13 +272,15 @@ describe('dam and period state', () => {
 
     const [currentRequest] = measurementRequests()
     expect(dams.currentLoading.value).toBe(true)
+    expect(dams.historyLoading.value).toBe(true)
     expect(currentRequest?.query).toEqual({ dam: 'ISKAR', from: today, to: today })
     expect(measurementRequests()).toHaveLength(1)
 
     period.setPeriod('yesterday')
     await flushPromises()
     expect(measurementRequests()).toHaveLength(2)
-    expect(dams.measurements.value).toEqual({ ISKAR: measurement })
+    expect(dams.measurements.value).toEqual({ ISKAR: measurementOn('2026-12-14') })
+    expect(dams.historyLoading.value).toBe(false)
     expect(dams.currentMeasurements.value).toEqual({})
     expect(currentRequest?.signal?.aborted).toBe(false)
 
@@ -238,11 +288,17 @@ describe('dam and period state', () => {
     await nextTick()
     expect(measurementRequests()).toHaveLength(2)
     expect(dams.measurements.value).toEqual({})
+    expect(dams.historyLoading.value).toBe(true)
 
-    const currentMeasurement = { ...measurement, levelPercentage: 78.45 }
+    const currentMeasurement = {
+      ...measurement,
+      currentLevel: 78.45,
+      historicalLevels: { [today]: 78.45 },
+    }
     currentResponse.resolve(Response.json([{ ISKAR: currentMeasurement }]))
     await flushPromises()
     expect(dams.currentLoading.value).toBe(false)
+    expect(dams.historyLoading.value).toBe(false)
     expect(dams.currentMeasurements.value).toEqual({ ISKAR: currentMeasurement })
     expect(dams.measurements.value).toEqual(dams.currentMeasurements.value)
 
