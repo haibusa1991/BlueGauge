@@ -6,6 +6,7 @@ import { damCodes, mockDamApi } from './fixtures/dams'
 test.use({ timezoneId: 'America/Los_Angeles' })
 
 const today = '2026-12-15'
+const yesterday = '2026-12-14'
 const languageLabels = [
   ['bg', 'Язовири', 'Период'],
   ['en', 'Dams', 'Period'],
@@ -35,6 +36,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
 
   await expect(select).toHaveAttribute('placeholder', 'Choose dams to check')
   await expect(select).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveValue('Yesterday')
   await expect(error).toBeHidden()
   await expect(page.getByRole('heading', { name: '15 December 2026' })).toBeVisible()
   await expect(cards).toHaveCount(0)
@@ -60,13 +62,15 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Golyam Beglik–Shiroka Polyana', exact: true }),
   ).toBeDisabled()
+  const dam = 'ISKAR,BATAK,SRECHENSKA_BARA,HRISTO_SMIRNENSKI'
   await expect
-    .poll(() => requests.at(-1))
-    .toEqual({
-      dam: 'ISKAR,BATAK,SRECHENSKA_BARA,HRISTO_SMIRNENSKI',
-      from: today,
-      to: today,
-    })
+    .poll(() => requests.filter((request) => request.dam === dam))
+    .toEqual(
+      expect.arrayContaining([
+        { dam, from: today, to: today },
+        { dam, from: yesterday, to: yesterday },
+      ]),
+    )
 
   for (const name of ['Hristo Smirnenski', 'Srechenska Bara', 'Batak']) {
     await page.getByRole('option', { name, exact: true }).click()
@@ -75,7 +79,9 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeEnabled()
-  await expect.poll(() => requests.at(-1)?.dam).toBe('ISKAR')
+  await expect
+    .poll(() => requests.slice(-2).map((request) => request.dam))
+    .toEqual(['ISKAR', 'ISKAR'])
   await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
   const beforeClear = requests.length
 
@@ -157,7 +163,6 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await expect(
     page.getByRole('listbox', { name: 'Available periods' }).getByRole('option'),
   ).toHaveText([
-    'Today',
     'Yesterday',
     'Last week',
     'Last month',
@@ -293,6 +298,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
         ).toBe(true)
 
         const picker = page.locator('.onyx-date-picker-v2')
+        await picker.evaluate((element) => element.scrollIntoView({ block: 'center' }))
         const toggle = picker.locator('.onyx-form-element-v2__icons--trailing button').last()
         await toggle.click()
         const calendar = (await picker.getByRole('dialog').boundingBox())!

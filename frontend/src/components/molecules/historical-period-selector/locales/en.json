@@ -4,7 +4,6 @@
   "dayLabel": "Date",
   "rangeLabel": "Date range",
   "periods": {
-    "today": "Today",
     "yesterday": "Yesterday",
     "lastWeek": "Last week",
     "lastMonth": "Last month",
