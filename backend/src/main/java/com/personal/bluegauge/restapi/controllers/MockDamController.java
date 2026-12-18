@@ -9,11 +9,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
 import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS;
 import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS_DATA;
+import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS_UPDATE;
 import static java.lang.Thread.sleep;
 
 @RestController
@@ -30,6 +32,11 @@ public class MockDamController {
 			throw new RuntimeException(e);
 		}
 		return mockDamService.getDamCodes();
+    }
+
+    @GetMapping(DAMS_UPDATE)
+    public Map<String, LocalDate> getLastUpdate() {
+        return Map.of("lastUpdate", LocalDate.now(ZoneId.of("Europe/Sofia")));
     }
 
     @GetMapping(DAMS_DATA)
