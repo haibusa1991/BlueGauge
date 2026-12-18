@@ -142,6 +142,8 @@ export function createDamSelection(
         if (!request.signal.aborted) historicalLoading.value = false
       }
     },
+    // Let the current cards establish their request date first when both selections change.
+    { flush: 'post' },
   )
 
   onScopeDispose(() => catalogueRequest.abort())

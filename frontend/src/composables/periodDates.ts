@@ -2,7 +2,6 @@ import type { Locale } from '@/i18n/languages'
 import type { DamDateRange } from '@/services/dams'
 
 export const periodIds = [
-  'today',
   'yesterday',
   'lastWeek',
   'lastMonth',
@@ -75,8 +74,6 @@ export function resolvePreset(id: PresetId, today: string): DamDateRange {
   const month = date.getUTCMonth()
 
   switch (id) {
-    case 'today':
-      return { from: today, to: today }
     case 'yesterday': {
       const yesterday = daysBefore(date, 1)
       return { from: yesterday, to: yesterday }

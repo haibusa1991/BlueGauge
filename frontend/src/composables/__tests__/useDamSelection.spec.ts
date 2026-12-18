@@ -8,6 +8,7 @@ import { createPeriodSelection } from '../usePeriodSelection'
 const damKey = 'bluegauge.damCodes'
 const periodKey = 'bluegauge.historicalPeriod'
 const today = '2026-12-15'
+const yesterday = '2026-12-14'
 const codes = ['ISKAR', 'BATAK', 'SRECHENSKA_BARA', 'HRISTO_SMIRNENSKI', 'ALEXANDAR_STAMBOLIYSKI']
 const measurement = {
   currentLevel: 0,
@@ -90,7 +91,8 @@ describe('dam and period state', () => {
 
       expect(dams.catalogueStatus.value).toBe('ready')
       expect(dams.selectedCodes.value).toEqual([])
-      expect(period.id.value).toBe('today')
+      expect(period.id.value).toBe('yesterday')
+      expect(period.dates.value).toEqual({ from: yesterday, to: yesterday })
       expect(measurementRequests()).toEqual([])
     },
   )
@@ -152,17 +154,16 @@ describe('dam and period state', () => {
 
     dams.setSelectedCodes(['ISKAR'])
     await flushPromises()
-    expect(measurementRequests()[0]?.query).toEqual({
-      dam: 'ISKAR',
-      from: '2026-12-15',
-      to: '2026-12-15',
-    })
+    expect(measurementRequests().map(({ query }) => query)).toEqual([
+      { dam: 'ISKAR', from: today, to: today },
+      { dam: 'ISKAR', from: yesterday, to: yesterday },
+    ])
 
     dams.setSelectedCodes([])
     await flushPromises()
     expect(localStorage.getItem(damKey)).toBe('[]')
     expect(dams.measurements.value).toEqual({})
-    expect(measurementRequests()).toHaveLength(1)
+    expect(measurementRequests()).toHaveLength(2)
   })
 
   it('waits for a complete custom period and retains the last complete value in storage', async () => {
@@ -204,6 +205,8 @@ describe('dam and period state', () => {
     await flushPromises()
 
     fetchMock.mockReturnValueOnce(oldResponse.promise)
+    period.setPeriod('customDay')
+    period.setCustomDay(new Date(2026, 11, 15))
     dams.setSelectedCodes(['ISKAR'])
     await nextTick()
 
@@ -217,13 +220,13 @@ describe('dam and period state', () => {
     expect(requests.slice(1).map(({ query }) => query)).toEqual(
       expect.arrayContaining([
         { dam: 'BATAK', from: today, to: today },
-        { dam: 'BATAK', from: '2026-12-14', to: '2026-12-14' },
+        { dam: 'BATAK', from: yesterday, to: yesterday },
       ]),
     )
     oldResponse.resolve(Response.json([{ ISKAR: measurement }]))
     await flushPromises()
     expect(dams.currentMeasurements.value).toEqual({ BATAK: measurementOn(today) })
-    expect(dams.measurements.value).toEqual({ BATAK: measurementOn('2026-12-14') })
+    expect(dams.measurements.value).toEqual({ BATAK: measurementOn(yesterday) })
   })
 
   it('discards a stale history response and clears loading after a failed range request', async () => {
@@ -244,10 +247,11 @@ describe('dam and period state', () => {
     await nextTick()
     expect(measurementRequests().map(({ query }) => query)).toEqual([
       { dam: 'ISKAR', from: today, to: today },
+      { dam: 'ISKAR', from: yesterday, to: yesterday },
       { dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' },
       { dam: 'ISKAR', from: '2026-11-01', to: '2026-11-30' },
     ])
-    expect(measurementRequests()[1]?.signal?.aborted).toBe(true)
+    expect(measurementRequests()[2]?.signal?.aborted).toBe(true)
     stale.resolve(Response.json([{ ISKAR: measurementOn('2026-12-08') }]))
     await flushPromises()
     expect(dams.measurements.value).toEqual({})
@@ -262,13 +266,15 @@ describe('dam and period state', () => {
   })
 
   it('shares the pending and completed current request with single-day history for today', async () => {
+    localStorage.setItem(damKey, '["ISKAR"]')
+    localStorage.setItem(periodKey, JSON.stringify({ id: 'customDay', customDay: today }))
     const currentResponse = Promise.withResolvers<Response>()
+    fetchMock
+      .mockResolvedValueOnce(Response.json(codes))
+      .mockReturnValueOnce(currentResponse.promise)
+
     const { dams, period } = setup()
     await flushPromises()
-
-    fetchMock.mockReturnValueOnce(currentResponse.promise)
-    dams.setSelectedCodes(['ISKAR'])
-    await nextTick()
 
     const [currentRequest] = measurementRequests()
     expect(dams.currentLoading.value).toBe(true)
@@ -279,12 +285,12 @@ describe('dam and period state', () => {
     period.setPeriod('yesterday')
     await flushPromises()
     expect(measurementRequests()).toHaveLength(2)
-    expect(dams.measurements.value).toEqual({ ISKAR: measurementOn('2026-12-14') })
+    expect(dams.measurements.value).toEqual({ ISKAR: measurementOn(yesterday) })
     expect(dams.historyLoading.value).toBe(false)
     expect(dams.currentMeasurements.value).toEqual({})
     expect(currentRequest?.signal?.aborted).toBe(false)
 
-    period.setPeriod('today')
+    period.setPeriod('customDay')
     await nextTick()
     expect(measurementRequests()).toHaveLength(2)
     expect(dams.measurements.value).toEqual({})
@@ -302,8 +308,8 @@ describe('dam and period state', () => {
     expect(dams.currentMeasurements.value).toEqual({ ISKAR: currentMeasurement })
     expect(dams.measurements.value).toEqual(dams.currentMeasurements.value)
 
-    period.setPeriod('customDay')
-    period.setCustomDay(new Date(2026, 11, 15))
+    period.setPeriod('customPeriod')
+    period.setCustomRange({ start: new Date(2026, 11, 15), end: new Date(2026, 11, 15) })
     await flushPromises()
     expect(measurementRequests()).toHaveLength(2)
     expect(dams.measurements.value).toEqual(dams.currentMeasurements.value)
@@ -329,8 +335,9 @@ describe('dam and period state', () => {
 
     dams.setSelectedCodes([])
     await nextTick()
-    expect(measurementRequests()).toHaveLength(2)
-    expect(measurementRequests()[1]?.signal?.aborted).toBe(true)
+    const requests = measurementRequests()
+    expect(requests).toHaveLength(4)
+    expect(requests.slice(2).every(({ signal }) => signal?.aborted)).toBe(true)
     expect(dams.currentDate.value).toBeUndefined()
     expect(dams.currentLoading.value).toBe(false)
 
@@ -361,7 +368,7 @@ describe('dam and period state', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Storage unavailable', 'QuotaExceededError')
     })
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    fetchMock.mockImplementation(async () => new Response(null, { status: 503 }))
     dams.setSelectedCodes(['BATAK'])
     await flushPromises()
 
@@ -369,7 +376,7 @@ describe('dam and period state', () => {
     expect(dams.currentLoading.value).toBe(false)
     expect(dams.currentMeasurements.value).toEqual({})
     expect(dams.measurements.value).toEqual({})
-    expect(measurementRequests()).toHaveLength(1)
+    expect(measurementRequests()).toHaveLength(2)
     expect(showError).not.toHaveBeenCalled()
   })
 })

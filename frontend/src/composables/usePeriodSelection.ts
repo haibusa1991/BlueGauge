@@ -13,6 +13,7 @@ import type { PeriodId } from './periodDates'
 import type { DamDateRange } from '@/services/dams'
 
 const storageKey = 'bluegauge.historicalPeriod'
+const defaultPeriod = 'yesterday'
 
 function isPeriodId(value: unknown): value is PeriodId {
   return periodIds.some((id) => id === value)
@@ -31,7 +32,10 @@ function resolveCustomDates(start: Date | undefined, end: Date | undefined, toda
 function readStoredPeriod(today: string) {
   try {
     const saved: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null')
-    if (!saved || typeof saved !== 'object' || !('id' in saved) || !isPeriodId(saved.id)) return
+    if (!saved || typeof saved !== 'object' || !('id' in saved)) return
+
+    const id = saved.id === 'today' ? defaultPeriod : saved.id
+    if (!isPeriodId(id)) return
 
     const day = 'customDay' in saved ? parsePickerDate(saved.customDay, today) : undefined
     const range = 'customPeriod' in saved ? saved.customPeriod : undefined
@@ -43,17 +47,17 @@ function readStoredPeriod(today: string) {
       if (start && end && start <= end) customRange = { start, end }
     }
 
-    if (saved.id === 'customDay' && !day) return
-    if (saved.id === 'customPeriod' && !customRange) return
+    if (id === 'customDay' && !day) return
+    if (id === 'customPeriod' && !customRange) return
 
-    return { id: saved.id, day, range: customRange }
+    return { id, day, range: customRange }
   } catch {
     // Missing and unreadable selections use the same fallback.
   }
 }
 
 export function createPeriodSelection() {
-  const id = ref<PeriodId>('today')
+  const id = ref<PeriodId>(defaultPeriod)
   const today = ref(getSofiaToday())
   const customDay = shallowRef<Date>()
   const customRange = shallowRef<DateRange>()

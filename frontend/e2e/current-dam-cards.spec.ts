@@ -23,13 +23,16 @@ async function restoreSelection(
   theme: 'light' | 'dark' = 'light',
 ) {
   await page.addInitScript(
-    ({ codes, locale, theme }) => {
+    ({ codes, locale, theme, today }) => {
       localStorage.setItem('bluegauge.damCodes', JSON.stringify(codes))
-      localStorage.setItem('bluegauge.historicalPeriod', '{"id":"today"}')
+      localStorage.setItem(
+        'bluegauge.historicalPeriod',
+        JSON.stringify({ id: 'today', customDay: today }),
+      )
       localStorage.setItem('bluegauge.locale', locale)
       localStorage.setItem('bluegauge.theme', theme)
     },
-    { codes, locale, theme },
+    { codes, locale, theme, today },
   )
 }
 
@@ -68,21 +71,15 @@ test('restores today’s cards and keeps their data when the historical period c
   await expect(cards.first().locator('.trend svg')).toHaveCount(0)
   await expect(cards.last().locator('.trend')).toHaveText('Increasing')
   await expect(cards.last().locator('.trend [aria-hidden="true"]')).toHaveCount(1)
-  expect(requests).toEqual([{ dam: 'BATAK,ISKAR', from: today, to: today }])
-
-  const historyResponse = page.waitForResponse((response) => {
-    const url = new URL(response.url())
-    return url.pathname === '/api/v1/dams/data' && url.searchParams.get('from') === yesterday
-  })
-  await period.click()
-  await page.getByRole('option', { name: 'Yesterday', exact: true }).click()
-  await (await historyResponse).finished()
-  await expect
-    .poll(() => requests)
-    .toEqual([
+  await expect(period).toHaveValue('Yesterday')
+  await expect(page.locator('.history-reading dd')).toHaveText(['Unavailable', '10.00%'])
+  expect(requests).toHaveLength(2)
+  expect(requests).toEqual(
+    expect.arrayContaining([
       { dam: 'BATAK,ISKAR', from: today, to: today },
       { dam: 'BATAK,ISKAR', from: yesterday, to: yesterday },
-    ])
+    ]),
+  )
   await expect(filling).toHaveText(['64.82%', '78.45%'])
 
   await period.click()
@@ -91,7 +88,8 @@ test('restores today’s cards and keeps their data when the historical period c
   await expect(filling).toHaveText(['64.82%', '78.45%'])
 
   await period.click()
-  await page.getByRole('option', { name: 'Today', exact: true }).click()
+  await page.getByRole('option', { name: 'Custom day', exact: true }).click()
+  await expect(page.locator('.history-reading dd')).toHaveText(['64.82%', '78.45%'])
   await expect(filling).toHaveText(['64.82%', '78.45%'])
   expect(requests).toHaveLength(2)
 

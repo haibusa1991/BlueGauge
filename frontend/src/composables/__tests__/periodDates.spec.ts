@@ -16,7 +16,6 @@ describe('period date boundaries', () => {
   })
 
   it.each([
-    ['today', '2024-02-29', '2024-02-29'],
     ['yesterday', '2024-02-28', '2024-02-28'],
     ['lastWeek', '2024-02-22', '2024-02-28'],
     ['lastMonth', '2024-01-01', '2024-01-31'],
@@ -29,6 +28,10 @@ describe('period date boundaries', () => {
   })
 
   it('handles calendar boundaries without counting daylight-saving hours', () => {
+    expect(resolvePreset('yesterday', '2026-01-01')).toEqual({
+      from: '2025-12-31',
+      to: '2025-12-31',
+    })
     expect(resolvePreset('lastMonth', '2026-01-01')).toEqual({
       from: '2025-12-01',
       to: '2025-12-31',
