@@ -59,6 +59,9 @@ export async function mockDamApi(
 ) {
   const requests: Record<string, string>[] = []
   await page.route('**/api/v1/dams', (route) => route.fulfill({ json: damCodes }))
+  await page.route('**/api/v1/dams/update', (route) =>
+    route.fulfill({ json: { lastUpdate: '2026-12-03' } }),
+  )
   await page.route('**/api/v1/dams/data?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     requests.push(Object.fromEntries(params))
