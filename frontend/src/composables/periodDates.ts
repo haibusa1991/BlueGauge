@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/languages'
 import type { DamDateRange } from '@/services/dams'
 
 export const periodIds = [
@@ -28,6 +29,15 @@ export function getSofiaToday() {
   const date = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
 
   return `${date.year}-${date.month}-${date.day}`
+}
+
+export function formatLongDate(isoDate: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
 }
 
 export function formatPickerDate(date: Date) {

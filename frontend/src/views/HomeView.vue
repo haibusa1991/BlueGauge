@@ -9,7 +9,7 @@ import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-se
 import HistoricalPeriodSelector, {
   type HistoricalPeriodSelectorData,
 } from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
-import { getSofiaToday } from '@/composables/periodDates'
+import { formatLongDate, getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
 import { useDamSelection } from '@/composables/useDamSelection'
 import { usePeriodSelection } from '@/composables/usePeriodSelection'
@@ -33,16 +33,9 @@ const {
   maxSelectedDams,
   setSelectedCodes,
 } = useDamSelection()
-const todayLabel = computed(() => {
-  const date = currentDate.value ?? getSofiaToday()
-
-  return new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : locale.value, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00Z`))
-})
+const todayLabel = computed(() =>
+  formatLongDate(currentDate.value ?? getSofiaToday(), locale.value),
+)
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
 
 const damSelectorData = computed<DamSelectorData>(() => ({

@@ -3,6 +3,7 @@ import { OnyxAppLayout } from 'sit-onyx'
 import { provide } from 'vue'
 import { RouterView } from 'vue-router'
 
+import ApplicationFooter from '@/components/molecules/application-footer/ApplicationFooter.vue'
 import ApplicationTopBar from '@/components/molecules/application-top-bar/ApplicationTopBar.vue'
 import { createDamSelection, damSelectionKey } from '@/composables/useDamSelection'
 import { useErrorToast } from '@/composables/useErrorToast'
@@ -33,17 +34,30 @@ provide(periodSelectionKey, periodSelection)
     </template>
 
     <RouterView />
+    <ApplicationFooter :locale="locale" />
   </OnyxAppLayout>
 </template>
 
 <style scoped>
 .app-layout {
+  --app-content-max-width: 1600px;
   inline-size: 100%;
 }
 
 .app-layout :deep(.onyx-app__page) {
-  inline-size: 100%;
-  max-inline-size: 1600px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.app-layout :deep(.onyx-page) {
+  block-size: auto;
+  max-inline-size: var(--app-content-max-width);
   margin-inline: auto;
+}
+
+/* Keep persistent errors clear of the footer link. */
+.app-layout :deep(.onyx-toast) {
+  bottom: var(--onyx-nav-bar-height);
+  max-height: calc(100% - var(--onyx-nav-bar-height) - var(--onyx-spacing-xl));
 }
 </style>

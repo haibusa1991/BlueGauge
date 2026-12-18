@@ -59,7 +59,7 @@ const emit = defineEmits<{
   grid-template-columns: repeat(var(--onyx-grid-columns), minmax(0, 1fr));
   grid-template-areas: none;
   gap: var(--onyx-grid-gutter);
-  max-inline-size: 1600px;
+  max-inline-size: var(--app-content-max-width);
   min-height: var(--onyx-nav-bar-height);
   margin-inline: auto;
 }
