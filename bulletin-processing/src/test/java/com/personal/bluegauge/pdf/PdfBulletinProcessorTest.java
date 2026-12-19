@@ -7,10 +7,10 @@ import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 import static com.personal.bluegauge.base.Bulletin.Trend.DOWN;
 import static com.personal.bluegauge.base.Bulletin.Trend.OVERFLOW;
@@ -18,11 +18,12 @@ import static com.personal.bluegauge.base.Bulletin.Trend.SIDE;
 import static com.personal.bluegauge.base.Bulletin.Trend.UP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PdfBulletinProcessorTest {
-    private static final Path ARCHIVE = Path.of(System.getProperty("bluegauge.pdfArchive", "../scraped data"));
+    private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("ddMMuuuu", Locale.ROOT);
     private static final LocalDate MAY_2020 = LocalDate.of(2020, 5, 21);
     private static final LocalDate JUNE_2021 = LocalDate.of(2021, 6, 14);
     private static final LocalDate NOVEMBER_2025 = LocalDate.of(2025, 11, 12);
@@ -57,6 +58,16 @@ class PdfBulletinProcessorTest {
         assertReading(readings, new Bulletin(MAY_2020, "Голям Беглик-Широка поляна", 77_314_000, 2_980, 798, UP));
         assertFalse(readings.stream().anyMatch(row -> List.of("Баташки водносилов път", "Каскада Арда",
                 "Каскада Доспат-Въча").contains(row.damName())));
+    }
+
+    @Test
+    void completesCompoundDamNameAcrossPages() throws IOException {
+        LocalDate date = LocalDate.of(2020, 6, 8);
+        List<Bulletin> readings = read(date);
+
+        assertEquals(54, readings.size());
+        assertReading(readings, new Bulletin(date, "Голям Беглик-Широка поляна", 79_058_000, 4_499, 5_018, DOWN));
+        assertReading(readings, new Bulletin(date, "Голям Беглик", 56_775_000, null, null, DOWN));
     }
 
     @Test
@@ -160,6 +171,16 @@ class PdfBulletinProcessorTest {
     }
 
     @Test
+    void rejoinsSplitTotalCapacityBeforeReadingThePresentVolume() throws IOException {
+        LocalDate date = LocalDate.of(2020, 7, 17);
+        List<Bulletin> readings = read(date);
+
+        assertEquals(54, readings.size());
+        assertEquals(new Bulletin(date, "Искър", 555_218_000, 2_511, 19_858, DOWN), readings.getFirst());
+        assertReading(readings, new Bulletin(date, "Тича", 153_799_000, 8, 2_369, DOWN));
+    }
+
+    @Test
     void rejoinsLastLetterOfWrappedDamName() throws IOException {
         LocalDate date = LocalDate.of(2020, 9, 24);
 
@@ -226,7 +247,7 @@ class PdfBulletinProcessorTest {
 
     @Test
     void rejectsInvalidFilenamesForARealDocument() throws IOException {
-        try (InputStream document = Files.newInputStream(source(MAY_2020))) {
+        try (InputStream document = source(MAY_2020)) {
             assertThrows(IllegalArgumentException.class,
                     () -> processor.process("3105202x_Bulletin_Daily.pdf", document));
             assertThrows(IllegalArgumentException.class,
@@ -236,17 +257,16 @@ class PdfBulletinProcessorTest {
 
     @Test
     void rejectsTruncatedRealDocument() throws IOException {
-        try (InputStream document = Files.newInputStream(source(MAY_2020))) {
+        try (InputStream document = source(MAY_2020)) {
             InputStream truncated = new ByteArrayInputStream(document.readNBytes(16));
             assertThrows(IllegalArgumentException.class,
-                    () -> processor.process(source(MAY_2020).getFileName().toString(), truncated));
+                    () -> processor.process(filename(MAY_2020), truncated));
         }
     }
 
     @Test
     void leavesTheCallersStreamOpen() throws IOException {
-        Path pdf = source(MAY_2020);
-        try (InputStream file = Files.newInputStream(pdf);
+        try (InputStream file = source(MAY_2020);
              var document = new FilterInputStream(file) {
                  boolean closed;
 
@@ -256,21 +276,27 @@ class PdfBulletinProcessorTest {
                      super.close();
                  }
              }) {
-            processor.process(pdf.getFileName().toString(), document);
+            processor.process(filename(MAY_2020), document);
             assertFalse(document.closed);
         }
     }
 
     private List<Bulletin> read(LocalDate date) throws IOException {
-        Path pdf = source(date);
-        try (InputStream document = Files.newInputStream(pdf)) {
-            return processor.process(pdf.getFileName().toString(), document);
+        try (InputStream document = source(date)) {
+            return processor.process(filename(date), document);
         }
     }
 
-    private static Path source(LocalDate date) {
-        return ARCHIVE.resolve("%04d/%02d/%02d%02d%04d_Bulletin_Daily.pdf".formatted(
-                date.getYear(), date.getMonthValue(), date.getDayOfMonth(), date.getMonthValue(), date.getYear()));
+    private static InputStream source(LocalDate date) {
+        // The excerpts retain the original page numbers and PDF text for pages 3 through 7.
+        String resource = "/bulletins/" + filename(date);
+        InputStream document = PdfBulletinProcessorTest.class.getResourceAsStream(resource);
+        assertNotNull(document, "Missing bulletin fixture " + resource);
+        return document;
+    }
+
+    private static String filename(LocalDate date) {
+        return date.format(FILE_DATE) + "_Bulletin_Daily.pdf";
     }
 
     private static void assertReading(List<Bulletin> readings, Bulletin expected) {
