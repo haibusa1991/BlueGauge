@@ -33,6 +33,8 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             "^\\s*(?:(?<number>\\d+)\\s+)?(?<basin>БД(?:ДР|ЧР|[ИЗ]БР?))(?:\\s+(?<data>.*))?$");
     private static final Pattern DAILY_DATA_UNAVAILABLE = Pattern.compile("(?U)\\bне\\b.*?\\bежедневна\\b");
     private static final Pattern DECIMAL_COLUMN = Pattern.compile("(?<!\\S)\\d+[,.]\\d+(?=\\s|$)");
+    private static final Pattern WRAPPED_DECIMAL = Pattern.compile(
+            "(?<!\\S)(\\d+[,.]\\d{2})\\h*\\R\\h*(\\d)\\h*\\R(?=\\h*\\d+[,.]\\d)");
 
     @Override
     public List<Bulletin> process(String filename, InputStream document) {
@@ -58,7 +60,8 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
 
     private List<Bulletin> parseReadings(LocalDate date, String text) {
         List<Bulletin> readings = new ArrayList<>();
-        String[] lines = text.lines().toArray(String[]::new);
+        // PDFBox can place the final digit of a decimal on its own line.
+        String[] lines = WRAPPED_DECIMAL.matcher(text).replaceAll("$1$2\n").lines().toArray(String[]::new);
         for (int index = 0; index < lines.length; index++) {
             Matcher row = DAM_ROW.matcher(lines[index]);
             if (!row.matches()) {
@@ -81,7 +84,6 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             if (data.isEmpty()) {
                 index = appendWrappedNameAndColumns(data, lines, index);
             }
-            index = appendSplitVolume(data, lines, index);
             while (index + 1 < lines.length && !endsWithTrend(data)
                     && continuesColumns(data, lines[index + 1].strip())) {
                 data.append(' ').append(lines[++index].strip());
@@ -174,22 +176,6 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
                 .dropWhile(i -> isRowNumber(lines[i].strip()))
                 .limit(1)
                 .anyMatch(i -> DAM_ROW.matcher(lines[i]).matches());
-    }
-
-    private int appendSplitVolume(StringBuilder data, String[] lines, int index) {
-        if (index + 3 >= lines.length || data.indexOf("%") >= 0 || !DECIMAL_COLUMN.matcher(data).find()) {
-            return index;
-        }
-
-        String volumePrefix = lines[index + 1].strip();
-        String lastDigit = lines[index + 2].strip();
-        String remainingColumns = lines[index + 3].strip();
-        if (DECIMAL_COLUMN.matcher(volumePrefix).matches() && isDigit(lastDigit)
-                && remainingColumns.split("\\s+", 2)[0].endsWith("%")) {
-            data.append(' ').append(volumePrefix).append(lastDigit).append(' ').append(remainingColumns);
-            return index + 3;
-        }
-        return index;
     }
 
     private boolean isDigit(String text) {
