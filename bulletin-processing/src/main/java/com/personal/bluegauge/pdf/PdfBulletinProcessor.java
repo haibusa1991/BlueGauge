@@ -20,9 +20,11 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /** Processes PDF bulletins with the dam table layout used by the backend parser. */
 public final class PdfBulletinProcessor implements BulletinProcessor {
+    private static final String PAGE_BREAK = "\f";
     private static final Pattern FILENAME = Pattern.compile("[0-9]{8}_Bulletin_Daily\\.(?:pdf|doc)");
     private static final DateTimeFormatter FILENAME_DATE =
             DateTimeFormatter.ofPattern("ddMMuuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
@@ -42,6 +44,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setStartPage(3);
             stripper.setEndPage(7);
+            stripper.setPageEnd("\n" + PAGE_BREAK + "\n");
 
             List<Bulletin> readings = parseReadings(date, stripper.getText(pdf));
             if (readings.isEmpty()) {
@@ -55,7 +58,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
 
     private List<Bulletin> parseReadings(LocalDate date, String text) {
         List<Bulletin> readings = new ArrayList<>();
-        String[] lines = text.split("\\R");
+        String[] lines = text.lines().toArray(String[]::new);
         for (int index = 0; index < lines.length; index++) {
             Matcher row = DAM_ROW.matcher(lines[index]);
             if (!row.matches()) {
@@ -84,6 +87,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
                 data.append(' ').append(lines[++index].strip());
             }
 
+            completeNameAcrossPage(data, lines, index + 1);
             Bulletin reading = parseDam(date, data.toString(), numbered);
             if (reading != null) {
                 readings.add(reading);
@@ -99,7 +103,8 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
                 break;
             }
             int length = data.length();
-            boolean afterHyphen = length > 1 && data.charAt(length - 1) == '-'
+            boolean startsWithMeasurement = DECIMAL_COLUMN.matcher(fragment).lookingAt();
+            boolean afterHyphen = !startsWithMeasurement && length > 1 && data.charAt(length - 1) == '-'
                     && !Character.isWhitespace(data.charAt(length - 2));
             boolean lastLetter = fragment.length() == 1 && Character.isLowerCase(fragment.charAt(0))
                     && index + 2 < lines.length && DECIMAL_COLUMN.matcher(lines[index + 2].strip()).lookingAt();
@@ -115,11 +120,60 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
         return index;
     }
 
-    private boolean startsDamRow(String[] lines, int index) {
-        while (index < lines.length && isRowNumber(lines[index].strip())) {
-            index++;
+    private void completeNameAcrossPage(StringBuilder data, String[] lines, int index) {
+        Matcher measurement = DECIMAL_COLUMN.matcher(data);
+        if (!measurement.find()) {
+            return;
         }
-        return index < lines.length && DAM_ROW.matcher(lines[index]).matches();
+        String prefix = data.substring(0, measurement.start()).stripTrailing();
+        if (!prefix.endsWith("-")) {
+            return;
+        }
+
+        String continuation = nameOnNextPage(lines, index);
+        if (continuation.isEmpty()) {
+            throw new IllegalArgumentException("Incomplete dam name: " + prefix);
+        }
+        data.insert(prefix.length(), continuation);
+    }
+
+    private String nameOnNextPage(String[] lines, int index) {
+        int pageBreak = IntStream.range(index, lines.length)
+                .filter(i -> PAGE_BREAK.equals(lines[i]) || !lines[i].isBlank())
+                .findFirst()
+                .orElse(-1);
+        if (pageBreak < 0 || !PAGE_BREAK.equals(lines[pageBreak])) {
+            return "";
+        }
+
+        int nextRow = IntStream.range(pageBreak + 1, lines.length)
+                .takeWhile(i -> !PAGE_BREAK.equals(lines[i]))
+                .filter(i -> startsDamRow(lines, i))
+                .findFirst()
+                .orElse(-1);
+        if (nextRow < 0) {
+            return "";
+        }
+
+        List<String> fragments = Arrays.stream(lines, pageBreak + 1, nextRow)
+                .map(String::strip)
+                .filter(line -> !isPageHeader(line))
+                .toList();
+        boolean validName = fragments.stream().allMatch(line -> Character.isLetter(line.codePointAt(0))
+                && !DECIMAL_COLUMN.matcher(line).find());
+        return validName ? String.join(" ", fragments) : "";
+    }
+
+    private boolean isPageHeader(String line) {
+        return line.isEmpty() || isRowNumber(line) || line.startsWith("Ежедневен бюлетин")
+                || line.startsWith("състоянието на водите");
+    }
+
+    private boolean startsDamRow(String[] lines, int index) {
+        return IntStream.range(index, lines.length)
+                .dropWhile(i -> isRowNumber(lines[i].strip()))
+                .limit(1)
+                .anyMatch(i -> DAM_ROW.matcher(lines[i]).matches());
     }
 
     private int appendSplitVolume(StringBuilder data, String[] lines, int index) {
