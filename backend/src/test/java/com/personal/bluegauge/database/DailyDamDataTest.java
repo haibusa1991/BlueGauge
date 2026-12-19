@@ -1,7 +1,7 @@
 package com.personal.bluegauge.database;
 
 import com.personal.bluegauge.base.BaseDatabaseTest;
-import com.personal.bluegauge.persistence.entities.DailyDamStatus;
+import com.personal.bluegauge.persistence.entities.DailyDamData;
 import com.personal.bluegauge.persistence.entities.Dam;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -10,7 +10,7 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class DailyDamStatusTest extends BaseDatabaseTest {
+public class DailyDamDataTest extends BaseDatabaseTest {
     private static final LocalDate date = LocalDate.now();
     private static final Integer level = 125;
     private static final Integer inflow = 50;
@@ -18,7 +18,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void savesStatusCorrectly() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -31,7 +31,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
             dailyDamStatusRepository.flush();
         });
 
-        DailyDamStatus persisted = dailyDamStatusRepository.findById(status.getId()).get();
+        DailyDamData persisted = dailyDamStatusRepository.findById(status.getId()).get();
         assertEquals(date, persisted.getDate());
         assertEquals(level, persisted.getLevel());
         assertEquals(inflow, persisted.getInflow());
@@ -40,7 +40,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void failsWhenDateIsNull() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .level(level)
                 .inflow(inflow)
@@ -55,7 +55,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void failsWhenLevelIsNull() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .inflow(inflow)
@@ -70,7 +70,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void failsWhenLevelIsNegative() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(-10)
@@ -86,7 +86,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void passesWhenLevelIsZero() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(0)
@@ -102,7 +102,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void allowsNullInflowAndOutflow() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -113,14 +113,14 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
             dailyDamStatusRepository.flush();
         });
 
-        DailyDamStatus persisted = dailyDamStatusRepository.findById(status.getId()).get();
+        DailyDamData persisted = dailyDamStatusRepository.findById(status.getId()).get();
         assertNull(persisted.getInflow());
         assertNull(persisted.getOutflow());
     }
 
     @Test
     void failsWhenInflowIsNegative() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -136,7 +136,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void passesWhenInflowIsZero() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -152,7 +152,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void failsWhenOutflowIsNegative() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -168,7 +168,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
 
     @Test
     void passesWhenOutflowIsZero() {
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
@@ -186,7 +186,7 @@ public class DailyDamStatusTest extends BaseDatabaseTest {
     void deletesCascadeWhenDamDeleted() {
         Dam dam = damRepository.findAll().getFirst();
 
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(date)
                 .level(level)
