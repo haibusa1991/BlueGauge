@@ -71,7 +71,7 @@ public final class DamCodeMapper {
     }
 
     /**
-     * Finds an exact normalized name or a unique whole-word partial match.
+     * Finds an exact normalized name, a unique match that ignores spaces, or a unique whole-word partial match.
      *
      * @throws IllegalArgumentException if no code matches or multiple codes match
      */
@@ -85,8 +85,10 @@ public final class DamCodeMapper {
             throw new IllegalArgumentException("Expected a dam name");
         }
 
+        String compactName = name.replace(" ", "");
         List<String> matches = CODES.entrySet().stream()
-                .filter(dam -> containsPhrase(name, dam.getKey()) || containsPhrase(dam.getKey(), name))
+                .filter(dam -> dam.getKey().replace(" ", "").equals(compactName)
+                        || containsPhrase(name, dam.getKey()) || containsPhrase(dam.getKey(), name))
                 .map(Map.Entry::getValue)
                 .distinct()
                 .sorted()

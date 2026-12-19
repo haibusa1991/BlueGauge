@@ -12,10 +12,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.logging.Filter;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 public final class BulletinConverter {
     private static final String INSERT = "INSERT INTO daily_dam_data (date, level, inflow, outflow, trend, dam_code) VALUES (%s, %s, %s, %s, %s, %s);\n";
+    private static final Logger CMAP_LOG = Logger.getLogger("org.apache.fontbox.ttf.CmapSubtable");
 
     static void main(String[] args) {
         if (args.length != 1) {
@@ -50,8 +54,8 @@ public final class BulletinConverter {
         BulletinProcessor processor = new PdfBulletinProcessor();
         boolean success = true;
         for (Path pdf : pdfs) {
-            try (InputStream document = Files.newInputStream(pdf)) {
-                for (Bulletin reading : processor.process(pdf.getFileName().toString(), document)) {
+            try {
+                for (Bulletin reading : readPdf(processor, pdf)) {
                     String damName = reading.damName();
                     if ("Кокаляне".equals(damName)) {
                         continue;
@@ -72,6 +76,24 @@ public final class BulletinConverter {
             }
         }
         return success && !System.out.checkError();
+    }
+
+    private static List<Bulletin> readPdf(BulletinProcessor processor, Path pdf) throws IOException {
+        Filter previousFilter = CMAP_LOG.getFilter();
+        CMAP_LOG.setFilter(record -> {
+            if (previousFilter != null && !previousFilter.isLoggable(record)) {
+                return false;
+            }
+            if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                record.setMessage(pdf + ": " + record.getMessage());
+            }
+            return true;
+        });
+        try (InputStream document = Files.newInputStream(pdf)) {
+            return processor.process(pdf.getFileName().toString(), document);
+        } finally {
+            CMAP_LOG.setFilter(previousFilter);
+        }
     }
 
     private static void printInsert(Bulletin reading, String damCode) {
