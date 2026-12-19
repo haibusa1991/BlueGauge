@@ -52,9 +52,13 @@ public final class BulletinConverter {
         for (Path pdf : pdfs) {
             try (InputStream document = Files.newInputStream(pdf)) {
                 for (Bulletin reading : processor.process(pdf.getFileName().toString(), document)) {
+                    String damName = reading.damName();
+                    if ("Кокаляне".equals(damName)) {
+                        continue;
+                    }
                     String damCode;
                     try {
-                        damCode = DamCodeMapper.codeFor(reading.damName());
+                        damCode = DamCodeMapper.codeFor(damName);
                     } catch (IllegalArgumentException e) {
                         System.err.printf("%s: %s%n", pdf, e.getMessage());
                         success = false;
