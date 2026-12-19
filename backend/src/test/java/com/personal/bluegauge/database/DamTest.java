@@ -1,10 +1,8 @@
 package com.personal.bluegauge.database;
 
 import com.personal.bluegauge.base.BaseDatabaseTest;
-import com.personal.bluegauge.persistence.entities.DailyDamStatus;
+import com.personal.bluegauge.persistence.entities.DailyDamData;
 import com.personal.bluegauge.persistence.entities.Dam;
-import com.personal.bluegauge.persistence.enumeration.BasinCode;
-import com.personal.bluegauge.persistence.enumeration.DamName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -38,7 +36,7 @@ public class DamTest extends BaseDatabaseTest {
 
         assertNotNull(persisted.getId());
         assertEquals(basinCode, persisted.getBasinCode());
-        assertEquals(damName, persisted.getName());
+        assertEquals(damName, persisted.getCode());
         assertEquals(totalVolume, persisted.getTotalVolume());
         assertEquals(deadVolume, persisted.getDeadVolume());
         assertTrue(persisted.getDailyDamsStatuses().isEmpty());
@@ -195,7 +193,7 @@ public class DamTest extends BaseDatabaseTest {
                 .deadVolume(deadVolume)
                 .build();
 
-        DailyDamStatus status = DailyDamStatus
+        DailyDamData status = DailyDamData
                 .builder()
                 .date(LocalDate.now())
                 .level(1)
