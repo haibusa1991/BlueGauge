@@ -13,6 +13,7 @@ public interface BulletinProcessor {
      * <p>Include named dam entries with unavailable measurements and unnumbered entries that
      * report measurements. Represent a blank measurement or trend, or an explicit notice that
      * data is unavailable, as null. Exclude table headings and summary totals.
+     * The DOC processor returns mapped dam codes and omits Кокаляне, which has no seeded code.
      *
      * @param filename required basename in the form {@code DDMMYYYY_Bulletin_Daily.pdf}
      *                 or {@code DDMMYYYY_Bulletin_Daily.doc}

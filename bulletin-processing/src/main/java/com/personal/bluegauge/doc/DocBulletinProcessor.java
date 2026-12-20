@@ -2,6 +2,7 @@ package com.personal.bluegauge.doc;
 
 import com.personal.bluegauge.base.Bulletin;
 import com.personal.bluegauge.base.BulletinProcessor;
+import com.personal.bluegauge.converter.DamCodeMapper;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.hwpf.usermodel.Table;
 import org.apache.poi.hwpf.usermodel.TableIterator;
@@ -55,6 +56,9 @@ public final class DocBulletinProcessor implements BulletinProcessor {
 
     private Bulletin toBulletin(LocalDate date, TableRow row) {
         String damName = text(row, 2);
+        if ("Кокаляне".equals(damName)) {
+            return null;
+        }
         Integer level = row.numCells() > 5 ? measurement(row, 5, 6) : null;
         // A shared notice replaces both flow cells in rows with unavailable flows.
         boolean hasSeparateFlows = row.numCells() == 12;
@@ -71,7 +75,7 @@ public final class DocBulletinProcessor implements BulletinProcessor {
             case "ʅ᷆" -> Bulletin.Trend.OVERFLOW;
             default -> null;
         };
-        return new Bulletin(date, damName, level, inflow, outflow, trend);
+        return new Bulletin(date, null, DamCodeMapper.codeFor(damName), level, inflow, outflow, trend);
     }
 
     private Integer measurement(TableRow row, int column, int decimalPlaces) {
