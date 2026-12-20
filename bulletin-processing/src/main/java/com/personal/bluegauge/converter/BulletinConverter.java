@@ -28,6 +28,9 @@ public final class BulletinConverter {
             return;
         }
 
+        // Keep PDFBox on java.util.logging so the CLI can label FontBox warnings with the PDF path.
+        System.getProperties().putIfAbsent("org.apache.commons.logging.LogFactory",
+                "org.apache.commons.logging.impl.LogFactoryImpl");
         try {
             if (!convert(Path.of(args[0]))) {
                 System.exit(1);
