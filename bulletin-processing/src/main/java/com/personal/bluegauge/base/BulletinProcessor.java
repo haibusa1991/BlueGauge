@@ -5,7 +5,7 @@ import java.util.List;
 
 public interface BulletinProcessor {
     /**
-     * Reads one bulletin, detecting the document format from its contents. The bulletin date
+     * Reads one bulletin in the processor's supported format. The bulletin date
      * comes from the leading eight digits of the filename, interpreted as day, month, and
      * four-digit year and validated as a calendar date. For example,
      * {@code 21052020_Bulletin_Daily.pdf} gives {@code 2020-05-21}.

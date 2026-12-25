@@ -40,6 +40,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
     public List<Bulletin> process(String filename, InputStream document) {
         Objects.requireNonNull(filename, "filename");
         Objects.requireNonNull(document, "document");
+
         LocalDate date = parseDate(filename);
 
         try (PDDocument pdf = Loader.loadPDF(document.readAllBytes())) {
@@ -52,8 +53,9 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             if (readings.isEmpty()) {
                 throw new IllegalArgumentException("No dam readings found in " + filename);
             }
+
             return List.copyOf(readings);
-        } catch (IOException e) {
+        } catch (IOException | ArithmeticException e) {
             throw new IllegalArgumentException("Unable to read PDF bulletin " + filename, e);
         }
     }
@@ -62,39 +64,38 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
         List<Bulletin> readings = new ArrayList<>();
         // PDFBox can place the final digit of a decimal on its own line.
         String[] lines = WRAPPED_DECIMAL.matcher(text).replaceAll("$1$2\n").lines().toArray(String[]::new);
+
         for (int index = 0; index < lines.length; index++) {
             Matcher row = DAM_ROW.matcher(lines[index]);
             if (!row.matches()) {
                 continue;
             }
+
             boolean numbered = row.group("number") != null
                     || (index >= 2 && isDigit(lines[index - 2].strip()) && isDigit(lines[index - 1].strip()));
             StringBuilder data = new StringBuilder(Objects.toString(row.group("data"), "").strip());
 
-            if (!row.group("basin").endsWith("Р") && data.isEmpty() && index + 1 < lines.length) {
-                String suffix = lines[index + 1].strip();
-                if (suffix.equals("Р") || suffix.startsWith("Р ")) {
-                    if (index > 0) {
-                        numbered |= isRowNumber(lines[index - 1].strip());
-                    }
-                    data.append(suffix.substring(1).strip());
-                    index++;
-                }
+            String nextLine = index + 1 < lines.length ? lines[index + 1].strip() : "";
+            boolean basinContinues = !row.group("basin").endsWith("Р") && data.isEmpty()
+                    && (nextLine.equals("Р") || nextLine.startsWith("Р "));
+            if (basinContinues) {
+                numbered = numbered || (index > 0 && isRowNumber(lines[index - 1].strip()));
+                data.append(nextLine.substring(1).strip());
+                index++;
             }
+
             if (data.isEmpty()) {
                 index = appendWrappedNameAndColumns(data, lines, index);
             }
-            while (index + 1 < lines.length && !endsWithTrend(data)
-                    && continuesColumns(data, lines[index + 1].strip())) {
-                data.append(' ').append(lines[++index].strip());
-            }
 
+            index = appendWrappedColumns(data, lines, index);
             completeNameAcrossPage(data, lines, index + 1);
             Bulletin reading = parseDam(date, data.toString(), numbered);
             if (reading != null) {
                 readings.add(reading);
             }
         }
+
         return readings;
     }
 
@@ -104,6 +105,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             if (fragment.isEmpty() || startsDamRow(lines, index + 1)) {
                 break;
             }
+
             int length = data.length();
             boolean startsWithMeasurement = DECIMAL_COLUMN.matcher(fragment).lookingAt();
             boolean afterHyphen = !startsWithMeasurement && length > 1 && data.charAt(length - 1) == '-'
@@ -113,12 +115,24 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             if (length > 0 && !afterHyphen && !lastLetter) {
                 data.append(' ');
             }
+
             data.append(fragment);
             index++;
             if (DECIMAL_COLUMN.matcher(fragment).find() || DAILY_DATA_UNAVAILABLE.matcher(fragment).find()) {
                 break;
             }
         }
+
+        return index;
+    }
+
+    private int appendWrappedColumns(StringBuilder data, String[] lines, int index) {
+        while (index + 1 < lines.length && !endsWithTrend(data)
+                && continuesColumns(data, lines[index + 1].strip())) {
+            index++;
+            data.append(' ').append(lines[index].strip());
+        }
+
         return index;
     }
 
@@ -127,6 +141,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
         if (!measurement.find()) {
             return;
         }
+
         String prefix = data.substring(0, measurement.start()).stripTrailing();
         if (!prefix.endsWith("-")) {
             return;
@@ -161,9 +176,14 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
                 .map(String::strip)
                 .filter(line -> !isPageHeader(line))
                 .toList();
-        boolean validName = fragments.stream().allMatch(line -> Character.isLetter(line.codePointAt(0))
-                && !DECIMAL_COLUMN.matcher(line).find());
-        return validName ? String.join(" ", fragments) : "";
+
+        return fragments
+                .stream()
+                .allMatch(this::isNameFragment) ? String.join(" ", fragments) : "";
+    }
+
+    private boolean isNameFragment(String line) {
+        return Character.isLetter(line.codePointAt(0)) && !DECIMAL_COLUMN.matcher(line).find();
     }
 
     private boolean isPageHeader(String line) {
@@ -194,6 +214,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
         if (line.isEmpty() || DAM_ROW.matcher(line).matches()) {
             return false;
         }
+
         String[] parts = line.split("\\s+", 2);
         if (parts[0].endsWith("%")) {
             return true;
@@ -202,6 +223,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             // A lone value after both percentage columns can be an unrelated total.
             return parts.length > 1 || data.indexOf("%") == data.lastIndexOf("%");
         }
+
         return line.startsWith("не ") || line.contains("ежедневна") || line.contains("приток")
                 || line.contains("разход") || parseTrend(line.replace(" ", "")) != null;
     }
@@ -210,6 +232,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
         if (!FILENAME.matcher(filename).matches()) {
             throw new IllegalArgumentException("Invalid bulletin filename: " + filename);
         }
+
         try {
             return LocalDate.parse(filename.substring(0, 8), FILENAME_DATE);
         } catch (DateTimeParseException e) {
@@ -220,21 +243,14 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
     private Bulletin parseDam(LocalDate date, String row, boolean numbered) {
         String[] columns = row.split("\\s+");
         Bulletin.Trend trend = parseTrend(columns[columns.length - 1]);
-        int firstVolume = 0;
-        while (firstVolume < columns.length && parseMeasurement(columns[firstVolume]) == null) {
-            firstVolume++;
-        }
+
+        int firstVolume = IntStream.range(0, columns.length)
+                .filter(index -> parseMeasurement(columns[index]) != null)
+                .findFirst()
+                .orElse(columns.length);
 
         if (firstVolume == columns.length) {
-            // Unnumbered basin headings have no measurements.
-            if (!numbered) {
-                return null;
-            }
-            Matcher notice = DAILY_DATA_UNAVAILABLE.matcher(row);
-            if (notice.find() && notice.start() > 0) {
-                return new Bulletin(date, damName(row.substring(0, notice.start()).strip()), null, null, null, trend);
-            }
-            throw new IllegalArgumentException("No measurements found in dam row: " + row);
+            return numbered ? parseUnavailableReading(date, row, trend) : null;
         }
 
         String name = damName(String.join(" ", Arrays.copyOfRange(columns, 0, firstVolume)));
@@ -243,15 +259,22 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             throw new IllegalArgumentException("Invalid present volume for dam " + name);
         }
 
-        try {
-            int level = volume.scaleByPowerOfTen(6).intValueExact();
-            int flowStart = flowStart(columns, firstVolume);
-            Integer inflow = flowAt(columns, flowStart);
-            Integer outflow = flowAt(columns, flowStart + 1);
-            return new Bulletin(date, name, level, inflow, outflow, trend);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Measurement cannot be represented in the required units for dam " + name, e);
+        int level = volume.scaleByPowerOfTen(6).intValueExact();
+        int flowStart = flowStart(columns, firstVolume);
+        Integer inflow = flowAt(columns, flowStart);
+        Integer outflow = flowAt(columns, flowStart + 1);
+
+        return new Bulletin(date, name, level, inflow, outflow, trend);
+    }
+
+    private Bulletin parseUnavailableReading(LocalDate date, String row, Bulletin.Trend trend) {
+        Matcher notice = DAILY_DATA_UNAVAILABLE.matcher(row);
+        if (!notice.find()) {
+            throw new IllegalArgumentException("No measurements found in dam row: " + row);
         }
+
+        String name = damName(row.substring(0, notice.start()).strip());
+        return new Bulletin(date, name, null, null, null, trend);
     }
 
     private String damName(String cell) {
@@ -261,13 +284,12 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
     }
 
     private int flowStart(String[] columns, int firstVolume) {
-        int percentageColumns = 0;
-        for (int index = firstVolume; index < columns.length; index++) {
-            if (columns[index].endsWith("%") && ++percentageColumns == 2) {
-                return index + 1;
-            }
-        }
-        return firstVolume + 6;
+        return IntStream.range(firstVolume, columns.length)
+                .filter(index -> columns[index].endsWith("%"))
+                .skip(1)
+                .map(index -> index + 1)
+                .findFirst()
+                .orElse(firstVolume + 6);
     }
 
     private Integer flowAt(String[] columns, int index) {

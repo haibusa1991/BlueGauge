@@ -1,10 +1,12 @@
 package com.personal.bluegauge.converter;
 
 import java.text.Normalizer;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Resolves bulletin dam names to the codes seeded by V002__initial_seed_data.sql. */
 public final class DamCodeMapper {
@@ -67,9 +69,6 @@ public final class DamCodeMapper {
             dam("Розов кладенец", "ROKL")
     );
 
-    private DamCodeMapper() {
-    }
-
     /**
      * Finds an exact normalized name, a unique match that ignores spaces, or a unique whole-word partial match.
      *
@@ -77,29 +76,30 @@ public final class DamCodeMapper {
      */
     public static String codeFor(String damName) {
         String name = normalize(damName);
-        String exact = CODES.get(name);
-        if (exact != null) {
-            return exact;
-        }
         if (name.isEmpty()) {
             throw new IllegalArgumentException("Expected a dam name");
         }
 
-        String compactName = name.replace(" ", "");
-        List<String> matches = CODES.entrySet().stream()
-                .filter(dam -> dam.getKey().replace(" ", "").equals(compactName)
-                        || containsPhrase(name, dam.getKey()) || containsPhrase(dam.getKey(), name))
-                .map(Map.Entry::getValue)
-                .distinct()
-                .sorted()
-                .toList();
-        if (matches.size() == 1) {
-            return matches.getFirst();
+        String exact = CODES.get(name);
+        if (exact != null) {
+            return exact;
         }
+
+        String compactName = name.replace(" ", "");
+        SortedSet<String> matches = CODES.keySet().stream()
+                .filter(candidate -> candidate.replace(" ", "").equals(compactName)
+                        || containsPhrase(name, candidate) || containsPhrase(candidate, name))
+                .map(CODES::get)
+                .collect(Collectors.toCollection(TreeSet::new));
+
         if (matches.isEmpty()) {
             throw new IllegalArgumentException("No dam code for " + damName);
         }
-        throw new IllegalArgumentException("Multiple dam codes for " + damName + ": " + String.join(", ", matches));
+        if (matches.size() > 1) {
+            throw new IllegalArgumentException("Multiple dam codes for " + damName + ": " + String.join(", ", matches));
+        }
+
+        return matches.first();
     }
 
     private static boolean containsPhrase(String name, String phrase) {

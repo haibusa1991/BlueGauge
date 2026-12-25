@@ -12,9 +12,6 @@ import java.util.logging.Logger;
 public final class BulletinCli {
     private static final String FILE_TYPE_OPTION = "-DfileType=";
 
-    private BulletinCli() {
-    }
-
     public static void main(String[] args) {
         try {
             int status = run(args);
@@ -28,11 +25,16 @@ public final class BulletinCli {
     }
 
     private static int run(String[] args) throws IOException {
-        if (args.length == 0 || args.length > 2 || (args.length == 2 && !args[1].startsWith(FILE_TYPE_OPTION))) {
+        if (args.length == 0 || args.length > 2) {
             return usage();
         }
 
-        String fileType = args.length == 1 ? "pdf" : args[1].substring(FILE_TYPE_OPTION.length()).toLowerCase(Locale.ROOT);
+        if (args.length == 2 && !args[1].startsWith(FILE_TYPE_OPTION)) {
+            return usage();
+        }
+
+        String fileType = args.length == 1 ? "pdf"
+                : args[1].substring(FILE_TYPE_OPTION.length()).toLowerCase(Locale.ROOT);
         return switch (fileType) {
             case "pdf" -> convertPdf(Path.of(args[0])) ? 0 : 1;
             case "doc" -> convertDoc(Path.of(args[0])) ? 0 : 1;

@@ -8,10 +8,6 @@ import java.util.Objects;
 public final class SqlExporter {
     private static final String INSERT = "INSERT INTO daily_dam_data (date, level, inflow, outflow, trend, dam_code) VALUES (%s, %s, %s, %s, %s, %s);";
 
-    private SqlExporter() {
-    }
-
-    /** Uses the reading's dam code if supplied, or resolves it from the dam name. */
     public static String toInsert(Bulletin reading) {
         String damCode = reading.damCode();
         if (damCode == null) {

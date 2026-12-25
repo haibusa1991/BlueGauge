@@ -37,6 +37,7 @@ public record Bulletin(
 
     public Bulletin {
         Objects.requireNonNull(date);
+
         if ((damName == null) == (damCode == null)) {
             throw new IllegalArgumentException("Supply exactly one dam name or dam code");
         }
