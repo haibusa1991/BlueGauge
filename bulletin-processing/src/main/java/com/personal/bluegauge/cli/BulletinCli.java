@@ -12,8 +12,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public class BulletinCli {
-    private static final String FILE_TYPE_OPTION = "fileType=";
-    private static final String USAGE_HINT = "Usage: java -jar <artefact-name>.jar <bulletin-directory> fileType=pdf|doc";
+    private static final String USAGE_HINT = "Usage: java -jar <artefact-name>.jar <bulletin-file-or-directory> <pdf|doc>";
 
     static void main(String[] args) throws IOException {
         if (args.length < 2) {
@@ -23,7 +22,7 @@ public class BulletinCli {
         }
 
         Path sourcePath = Path.of(args[0]);
-        String fileType = args[1].substring(FILE_TYPE_OPTION.length()).toLowerCase();
+        String fileType = args[1].toLowerCase();
 
         BulletinProcessor processor = switch (fileType) {
             case "pdf" -> new PdfBulletinProcessor();

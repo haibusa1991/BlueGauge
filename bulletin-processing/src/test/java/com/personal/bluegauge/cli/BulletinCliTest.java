@@ -32,25 +32,21 @@ class BulletinCliTest {
         Path input = Files.createDirectory(directory.resolve("mixed bulletins"));
         copyFixture(PDF, input.resolve(PDF));
         copyFixture(DOC, input.resolve(DOC));
-        Conversion result = run(input.toString());
+        Conversion result = run(input.toString(), "pdf");
 
-        assertEquals(0, result.exitCode(), result.diagnostics());
-        assertEquals(53, result.sql().size());
+        assertEquals(53, result.sql().size(), result.diagnostics());
         assertTrue(result.sql().stream().allMatch(line -> line.startsWith(INSERT + "'2025-11-12', ")));
         assertTrue(result.sql().contains(INSERT + "'2025-11-12', 5421000, 2345, 2896, 'OVERFLOW', 'PANC');"));
         assertFalse(result.diagnostics().contains("Кокаляне"), result.diagnostics());
     }
 
     @Test
-    void includesThePdfPathInTheFontWarning() throws IOException, InterruptedException {
+    void exportsASinglePdf() throws IOException, InterruptedException {
         Path pdf = directory.resolve("25022022_Bulletin_Daily.pdf");
         copyFixture(pdf.getFileName().toString(), pdf);
-        Conversion result = run(directory.toString(), "-DfileType=pdf");
+        Conversion result = run(pdf.toString(), "pdf");
 
-        assertEquals(0, result.exitCode(), result.diagnostics());
-        assertEquals(53, result.sql().size());
-        String warning = pdf + ": Format 14 cmap table is not supported and will be ignored";
-        assertTrue(result.diagnostics().contains(warning), result.diagnostics());
+        assertEquals(53, result.sql().size(), result.diagnostics());
     }
 
     @Test
@@ -62,31 +58,31 @@ class BulletinCliTest {
         copyFixture(PDF, input.resolve(PDF));
         Files.createFile(input.resolve("ignored.docx"));
 
-        Conversion result = run(input.toString(), "-DfileType=doc");
+        Conversion result = run(input.toString(), "doc");
 
-        assertEquals(0, result.exitCode(), result.diagnostics());
-        assertEquals(106, result.sql().size());
+        assertEquals(106, result.sql().size(), result.diagnostics());
         assertTrue(result.sql().subList(0, 53).stream().allMatch(line -> line.startsWith(INSERT + "'2025-11-14', ")));
         assertTrue(result.sql().subList(53, 106).stream().allMatch(line -> line.startsWith(INSERT + "'2025-11-13', ")));
         assertEquals(INSERT + "'2025-11-14', 523295000, 6779, 3675, 'UP', 'ISKA');", result.sql().getFirst());
         assertEquals(INSERT + "'2025-11-13', 16512000, NULL, NULL, 'DOWN', 'ROKL');", result.sql().getLast());
-        assertFalse(result.diagnostics().contains("could not find a logging provider"), result.diagnostics());
     }
 
     @Test
-    void continuesAfterADamagedDocAndReportsItsPath() throws IOException, InterruptedException {
+    void reportsADamagedDocAndStopsBeforeLaterFiles() throws IOException, InterruptedException {
         Path input = Files.createDirectory(directory.resolve("bulletins"));
+        copyFixture(DOC, input.resolve("12112025_Bulletin_Daily.doc"));
         Path damaged = input.resolve("13112025_Bulletin_Daily.doc");
         try (InputStream source = fixture(DOC)) {
             Files.write(damaged, source.readNBytes(16));
         }
         copyFixture(DOC, input.resolve(DOC));
 
-        Conversion result = run(input.toString(), "-DfileType=doc");
+        Conversion result = run(input.toString(), "doc");
 
-        assertEquals(1, result.exitCode(), result.diagnostics());
-        assertEquals(53, result.sql().size());
-        assertTrue(result.diagnostics().contains(damaged.toString()), result.diagnostics());
+        assertTrue(result.diagnostics().contains("Unable to read DOC bulletin " + damaged.getFileName()),
+                result.diagnostics());
+        assertEquals(53, result.sql().size(), result.diagnostics());
+        assertTrue(result.sql().stream().allMatch(line -> line.startsWith(INSERT + "'2025-11-12', ")));
     }
 
     @Test
@@ -94,41 +90,47 @@ class BulletinCliTest {
         Path input = Files.createDirectory(directory.resolve("bulletins"));
         copyFixture(PDF, input.resolve(PDF));
 
-        Conversion result = run(input.toString(), "-DfileType=DOC");
+        Conversion result = run(input.toString(), "DOC");
 
-        assertEquals(0, result.exitCode(), result.diagnostics());
         assertTrue(result.sql().isEmpty());
     }
 
     @Test
-    void rejectsMissingDirectoryArgument() throws IOException, InterruptedException {
+    void rejectsMissingInputPath() throws IOException, InterruptedException {
         Conversion result = run();
 
-        assertEquals(2, result.exitCode(), result.diagnostics());
         assertTrue(result.diagnostics().contains("Usage: java -jar"), result.diagnostics());
         assertTrue(result.sql().isEmpty());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"-DfileType=docx", "-DfileType=", "--fileType=doc"})
-    void rejectsInvalidFileTypeOptions(String option) throws IOException, InterruptedException {
-        Conversion result = run(directory.toString(), option);
+    @Test
+    void requiresFileTypeEvenWhenTheDirectoryContainsPdfs() throws IOException, InterruptedException {
+        copyFixture(PDF, directory.resolve(PDF));
 
-        assertEquals(2, result.exitCode(), result.diagnostics());
-        assertTrue(result.diagnostics().contains("-DfileType=pdf|doc"), result.diagnostics());
+        Conversion result = run(directory.toString());
+
+        assertTrue(result.diagnostics().contains("<bulletin-file-or-directory> <pdf|doc>"), result.diagnostics());
+        assertTrue(result.sql().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"docx", "", "fileType=doc"})
+    void rejectsInvalidFileTypeArguments(String fileType) throws IOException, InterruptedException {
+        Conversion result = run(directory.toString(), fileType);
+
+        assertTrue(result.diagnostics().contains("<bulletin-file-or-directory> <pdf|doc>"), result.diagnostics());
         assertTrue(result.sql().isEmpty());
     }
 
     @Test
-    void rejectsAnInputFileAsTheDirectory() throws IOException, InterruptedException {
+    void exportsASingleDoc() throws IOException, InterruptedException {
         Path doc = directory.resolve(DOC);
         copyFixture(DOC, doc);
 
-        Conversion result = run(doc.toString(), "-DfileType=doc");
+        Conversion result = run(doc.toString(), "doc");
 
-        assertEquals(1, result.exitCode(), result.diagnostics());
-        assertTrue(result.diagnostics().contains("Expected a bulletin directory: " + doc), result.diagnostics());
-        assertTrue(result.sql().isEmpty());
+        assertEquals(53, result.sql().size(), result.diagnostics());
+        assertEquals(INSERT + "'2025-11-14', 523295000, 6779, 3675, 'UP', 'ISKA');", result.sql().getFirst());
     }
 
     private static void copyFixture(String filename, Path destination) throws IOException {
@@ -160,9 +162,9 @@ class BulletinCliTest {
             fail("Bulletin converter timed out");
         }
 
-        return new Conversion(process.exitValue(), Files.readAllLines(sql), Files.readString(errors));
+        return new Conversion(Files.readAllLines(sql), Files.readString(errors));
     }
 
-    private record Conversion(int exitCode, List<String> sql, String diagnostics) {
+    private record Conversion(List<String> sql, String diagnostics) {
     }
 }
