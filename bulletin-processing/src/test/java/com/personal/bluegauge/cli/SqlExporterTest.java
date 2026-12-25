@@ -1,4 +1,4 @@
-package com.personal.bluegauge.converter;
+package com.personal.bluegauge.cli;
 
 import com.personal.bluegauge.base.Bulletin;
 import org.junit.jupiter.api.Test;

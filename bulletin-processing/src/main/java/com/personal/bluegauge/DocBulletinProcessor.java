@@ -1,8 +1,8 @@
-package com.personal.bluegauge.doc;
+package com.personal.bluegauge;
 
 import com.personal.bluegauge.base.Bulletin;
 import com.personal.bluegauge.base.BulletinProcessor;
-import com.personal.bluegauge.converter.DamCodeMapper;
+import com.personal.bluegauge.cli.DamCodeMapper;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.hwpf.usermodel.Table;
 import org.apache.poi.hwpf.usermodel.TableIterator;
@@ -61,7 +61,6 @@ public final class DocBulletinProcessor implements BulletinProcessor {
 
         Integer level = row.numCells() > 5 ? measurement(row, 5, 6) : null;
 
-        // A shared notice replaces both flow cells in rows with unavailable flows.
         boolean hasSeparateFlows = row.numCells() == 12;
         Integer inflow = hasSeparateFlows ? measurement(row, 9, 3) : null;
         Integer outflow = hasSeparateFlows ? measurement(row, 10, 3) : null;

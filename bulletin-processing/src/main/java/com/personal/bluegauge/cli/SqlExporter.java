@@ -1,10 +1,9 @@
-package com.personal.bluegauge.converter;
+package com.personal.bluegauge.cli;
 
 import com.personal.bluegauge.base.Bulletin;
 
 import java.util.Objects;
 
-/** Formats individual bulletin readings as inserts into daily_dam_data. */
 public final class SqlExporter {
     private static final String INSERT = "INSERT INTO daily_dam_data (date, level, inflow, outflow, trend, dam_code) VALUES (%s, %s, %s, %s, %s, %s);";
 

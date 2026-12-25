@@ -1,14 +1,10 @@
-package com.personal.bluegauge.converter;
+package com.personal.bluegauge.cli;
 
-import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.SortedSet;
-import java.util.TreeSet;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
-/** Resolves bulletin dam names to the codes seeded by V002__initial_seed_data.sql. */
 public final class DamCodeMapper {
     private static final Pattern NAME_SEPARATORS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
 
@@ -69,11 +65,6 @@ public final class DamCodeMapper {
             dam("Розов кладенец", "ROKL")
     );
 
-    /**
-     * Finds an exact normalized name, a unique match that ignores spaces, or a unique whole-word partial match.
-     *
-     * @throws IllegalArgumentException if no code matches or multiple codes match
-     */
     public static String codeFor(String damName) {
         String name = normalize(damName);
         if (name.isEmpty()) {
@@ -86,20 +77,22 @@ public final class DamCodeMapper {
         }
 
         String compactName = name.replace(" ", "");
-        SortedSet<String> matches = CODES.keySet().stream()
+        List<String> matches = CODES
+                .keySet()
+                .stream()
                 .filter(candidate -> candidate.replace(" ", "").equals(compactName)
-                        || containsPhrase(name, candidate) || containsPhrase(candidate, name))
+                        || containsPhrase(name, candidate)
+                        || containsPhrase(candidate, name))
                 .map(CODES::get)
-                .collect(Collectors.toCollection(TreeSet::new));
+                .distinct()
+                .sorted()
+                .toList();
 
-        if (matches.isEmpty()) {
-            throw new IllegalArgumentException("No dam code for " + damName);
-        }
-        if (matches.size() > 1) {
-            throw new IllegalArgumentException("Multiple dam codes for " + damName + ": " + String.join(", ", matches));
-        }
-
-        return matches.first();
+        return switch (matches.size()) {
+            case 0 -> throw new IllegalArgumentException("No dam code for " + damName);
+            case 1 -> matches.getFirst();
+            default -> throw new IllegalArgumentException("Multiple dam codes for " + damName + ": " + String.join(", ", matches));
+        };
     }
 
     private static boolean containsPhrase(String name, String phrase) {
@@ -111,7 +104,9 @@ public final class DamCodeMapper {
     }
 
     private static String normalize(String name) {
-        String lowerCase = Normalizer.normalize(name, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
-        return NAME_SEPARATORS.matcher(lowerCase).replaceAll(" ").strip();
+        return NAME_SEPARATORS
+                .matcher(name.toLowerCase())
+                .replaceAll(" ")
+                .strip();
     }
 }

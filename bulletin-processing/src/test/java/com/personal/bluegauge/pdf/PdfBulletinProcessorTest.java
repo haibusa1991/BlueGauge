@@ -1,5 +1,6 @@
 package com.personal.bluegauge.pdf;
 
+import com.personal.bluegauge.PdfBulletinProcessor;
 import com.personal.bluegauge.base.Bulletin;
 import org.junit.jupiter.api.Test;
 

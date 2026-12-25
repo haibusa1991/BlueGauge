@@ -1,4 +1,4 @@
-package com.personal.bluegauge.pdf;
+package com.personal.bluegauge;
 
 import com.personal.bluegauge.base.Bulletin;
 import com.personal.bluegauge.base.BulletinProcessor;
@@ -22,7 +22,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
-/** Processes PDF bulletins with the dam table layout used by the backend parser. */
 public final class PdfBulletinProcessor implements BulletinProcessor {
     private static final String PAGE_BREAK = "\f";
     private static final Pattern FILENAME = Pattern.compile("[0-9]{8}_Bulletin_Daily\\.(?:pdf|doc)");
