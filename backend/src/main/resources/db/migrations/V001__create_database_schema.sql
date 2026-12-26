@@ -8,19 +8,6 @@ CREATE TABLE dams
         CONSTRAINT total_greater_than_dead CHECK (total_volume > dead_volume)
 );
 
-CREATE TABLE daily_dam_data
-(
-    id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    date    DATE NOT NULL,
-    level   INT  NOT NULL CONSTRAINT level_not_negative CHECK (level >= 0),
-    inflow  INT CONSTRAINT inflow_not_negative CHECK (inflow >= 0),
-    outflow INT CONSTRAINT outflow_not_negative CHECK (outflow >= 0),
-    trend VARCHAR(8)
-        CONSTRAINT trends_in_list CHECK (trend in ('UP', 'DOWN', 'SIDE', 'OVERFLOW')),
-    dam_code  VARCHAR(255)
-        CONSTRAINT fk_daily_dam_status_dam REFERENCES dams (code) ON DELETE CASCADE
-);
-
 ALTER TABLE dams
     ADD CONSTRAINT chk_code CHECK (code IN ('ISKA',
                                             'BEIS',
@@ -76,3 +63,22 @@ ALTER TABLE dams
                                             'IVAY',
                                             'OVCH',
                                             'ROKL'));
+
+CREATE TABLE daily_dam_data
+(
+    id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    date    DATE NOT NULL,
+    level   INT  NOT NULL CONSTRAINT level_not_negative CHECK (level >= 0),
+    inflow  INT CONSTRAINT inflow_not_negative CHECK (inflow >= 0),
+    outflow INT CONSTRAINT outflow_not_negative CHECK (outflow >= 0),
+    trend VARCHAR(8)
+        CONSTRAINT trends_in_list CHECK (trend in ('UP', 'DOWN', 'SIDE', 'OVERFLOW')),
+    dam_code  VARCHAR(255)
+        CONSTRAINT fk_daily_dam_status_dam REFERENCES dams (code) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_daily_dam_data_date
+    ON daily_dam_data (date);
+
+CREATE INDEX idx_daily_dam_data_dam_code_date
+    ON daily_dam_data (dam_code, date);

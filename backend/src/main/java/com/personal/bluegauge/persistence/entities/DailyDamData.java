@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import static jakarta.persistence.EnumType.STRING;
-
 @Entity
 @Getter
 @NoArgsConstructor
@@ -47,7 +45,7 @@ public class DailyDamData {
     private Integer outflow;
 
     @Column(name="trend")
-    @Enumerated(value = STRING)
+    @Enumerated(EnumType.STRING)
     private Trend trend;
 
     @ManyToOne
