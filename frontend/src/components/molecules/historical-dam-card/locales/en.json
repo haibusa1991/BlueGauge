@@ -1,5 +1,7 @@
 {
   "title": "Historical filling levels",
+  "fullscreen": "Fullscreen",
+  "exitFullscreen": "Exit fullscreen",
   "dateAxis": "Observation date",
   "levelAxis": "Filling level",
   "unavailable": "Unavailable",

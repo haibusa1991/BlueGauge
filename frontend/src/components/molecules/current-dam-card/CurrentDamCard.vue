@@ -100,7 +100,7 @@ const trend = computed(() => {
           <OnyxIcon
             v-if="trend"
             :icon="trend.icon"
-            size="16px"
+            size="24px"
             color="currentColor"
             aria-hidden="true"
           />
