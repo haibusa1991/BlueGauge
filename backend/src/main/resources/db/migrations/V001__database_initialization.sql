@@ -16,7 +16,7 @@ CREATE TABLE daily_dam_data
     inflow  INT CONSTRAINT inflow_not_negative CHECK (inflow >= 0),
     outflow INT CONSTRAINT outflow_not_negative CHECK (outflow >= 0),
     trend VARCHAR(8)
-        CONSTRAINT trends_in_list CHECK (trend in ('UP', 'DOWN', 'SIDE')),
+        CONSTRAINT trends_in_list CHECK (trend in ('UP', 'DOWN', 'SIDE', 'OVERFLOW')),
     dam_code  VARCHAR(255)
         CONSTRAINT fk_daily_dam_status_dam REFERENCES dams (code) ON DELETE CASCADE
 );
