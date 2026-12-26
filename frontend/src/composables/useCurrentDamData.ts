@@ -2,13 +2,13 @@ import { readonly, ref, shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
 
 import { getDamData } from '@/services/dams'
-import type { DamMeasurement } from '@/services/dams'
+import type { DamDataResponse } from '@/services/dams'
 
 import { getSofiaToday } from './periodDates'
 
 export function useCurrentDamData(selectedCodes: Readonly<Ref<readonly string[]>>) {
   const requestedDate = ref<string>()
-  const measurements = shallowRef<Partial<Record<string, DamMeasurement>>>({})
+  const measurements = shallowRef<DamDataResponse>({})
   const loading = ref(false)
 
   watch(selectedCodes, async (codes, _, onCleanup) => {

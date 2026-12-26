@@ -9,7 +9,6 @@ import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-se
 import HistoricalPeriodSelector, {
   type HistoricalPeriodSelectorData,
 } from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
-import { formatLongDate, getSofiaToday } from '@/composables/periodDates'
 import { useDamPresentation } from '@/composables/useDamPresentation'
 import { useDamSelection } from '@/composables/useDamSelection'
 import { usePeriodSelection } from '@/composables/usePeriodSelection'
@@ -27,15 +26,11 @@ const {
   catalogueStatus,
   measurements,
   historyLoading,
-  currentDate,
   currentMeasurements,
   currentLoading,
   maxSelectedDams,
   setSelectedCodes,
 } = useDamSelection()
-const todayLabel = computed(() =>
-  formatLongDate(currentDate.value ?? getSofiaToday(), locale.value),
-)
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
 
 const damSelectorData = computed<DamSelectorData>(() => ({
@@ -58,7 +53,6 @@ const currentDamCards = computed<{ code: string; data: CurrentDamCardData }[]>((
       name: damNames.value[code] ?? code,
       colour: colours.value[code],
       locale: locale.value,
-      observationDate: todayLabel.value,
       loading: currentLoading.value,
       measurement: currentMeasurements.value[code],
     },
@@ -91,7 +85,6 @@ const historicalDams = computed(() =>
   <OnyxPageLayout class="home-page">
     <header class="monitoring-heading">
       <OnyxHeadline is="h1">{{ messages[locale].dams.waterFlowHeading }}</OnyxHeadline>
-      <OnyxHeadline is="h3">{{ todayLabel }}</OnyxHeadline>
     </header>
 
     <OnyxCard :aria-busy="catalogueStatus === 'loading'">
@@ -118,7 +111,7 @@ const historicalDams = computed(() =>
 
     <div v-if="currentDamCards.length" class="current-dam-grid">
       <OnyxHeadline is="h1" class="current-dam-heading">
-        {{ messages[locale].dams.todayLevelsHeading }}
+        {{ messages[locale].dams.latestReadingsHeading }}
       </OnyxHeadline>
 
       <CurrentDamCard v-for="{ code, data } in currentDamCards" :key="code" :data="data" />
@@ -140,8 +133,6 @@ const historicalDams = computed(() =>
 }
 
 .monitoring-heading {
-  display: grid;
-  gap: var(--onyx-spacing-2xs);
   margin-block-end: 2rem;
   text-align: start;
 }

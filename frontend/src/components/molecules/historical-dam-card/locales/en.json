@@ -1,7 +1,7 @@
 {
-  "title": "Historical filling levels",
+  "title": "Historical water volumes",
   "dateAxis": "Observation date",
-  "levelAxis": "Filling level",
+  "levelAxis": "Water volume (m³)",
   "unavailable": "Unavailable",
-  "empty": "No filling measurements available for this period."
+  "empty": "No water volume measurements available for this period."
 }

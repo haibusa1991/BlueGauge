@@ -1,8 +1,11 @@
+type DamTrend = 'UP' | 'DOWN' | 'SIDE' | 'OVERFLOW'
+
+/** Volumes are in cubic metres and flows are in litres per second. */
 export interface DamMeasurement {
   currentLevel: number | null
-  currentInflow: number
-  currentOutflow: number
-  currentTrend: string | null
+  currentInflow: number | null
+  currentOutflow: number | null
+  currentTrend: DamTrend | null
   historicalLevels: Partial<Record<string, number>>
 }
 
@@ -11,11 +14,7 @@ export interface DamDateRange {
   to: string
 }
 
-type DamDataResponse = Record<string, DamMeasurement>[]
-
-interface LastUpdateResponse {
-  lastUpdate: string
-}
+export type DamDataResponse = Partial<Record<string, DamMeasurement>>
 
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
@@ -31,20 +30,25 @@ export function getDamCodes(signal: AbortSignal) {
   return fetchJson<string[]>('/api/v1/dams', signal)
 }
 
-export async function getLastUpdate(signal: AbortSignal): Promise<LastUpdateResponse | undefined> {
-  const response = await fetch('/api/v1/dams/update', { signal, redirect: 'manual' })
+export async function getLastUpdate(signal: AbortSignal): Promise<string | undefined> {
+  const response = await fetch('/api/v1/dams/last-update', { signal, redirect: 'manual' })
   if (response.status !== 200) return
 
-  return response.json()
+  const date: unknown = await response.json()
+  if (
+    typeof date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date))
+  ) {
+    return date
+  }
 }
 
-export async function getDamData(
+export function getDamData(
   codes: readonly string[],
   { from, to }: DamDateRange,
   signal: AbortSignal,
 ) {
   const query = new URLSearchParams({ dam: codes.join(','), from, to })
-  const response = await fetchJson<DamDataResponse>(`/api/v1/dams/data?${query}`, signal)
-
-  return Object.fromEntries(response.flatMap((entry) => Object.entries(entry)))
+  return fetchJson<DamDataResponse>(`/api/v1/dams/data?${query}`, signal)
 }
