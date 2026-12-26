@@ -27,11 +27,11 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertDoesNotThrow(() -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
 
-        DailyDamData persisted = dailyDamStatusRepository.findById(status.getId()).get();
+        DailyDamData persisted = dailyDamDataRepository.findById(status.getId()).get();
         assertEquals(date, persisted.getDate());
         assertEquals(level, persisted.getLevel());
         assertEquals(inflow, persisted.getInflow());
@@ -48,8 +48,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertThrows(DataIntegrityViolationException.class, () -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -63,8 +63,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertThrows(DataIntegrityViolationException.class, () -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -79,8 +79,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertThrows(DataIntegrityViolationException.class, () -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -95,8 +95,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertDoesNotThrow(() -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -109,11 +109,11 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertDoesNotThrow(() -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
 
-        DailyDamData persisted = dailyDamStatusRepository.findById(status.getId()).get();
+        DailyDamData persisted = dailyDamDataRepository.findById(status.getId()).get();
         assertNull(persisted.getInflow());
         assertNull(persisted.getOutflow());
     }
@@ -129,8 +129,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertThrows(DataIntegrityViolationException.class, () -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -145,8 +145,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertDoesNotThrow(() -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -161,8 +161,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertThrows(DataIntegrityViolationException.class, () -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -177,8 +177,8 @@ public class DailyDamDataTest extends BaseDatabaseTest {
                 .build();
 
         assertDoesNotThrow(() -> {
-            dailyDamStatusRepository.save(status);
-            dailyDamStatusRepository.flush();
+            dailyDamDataRepository.save(status);
+            dailyDamDataRepository.flush();
         });
     }
 
@@ -199,11 +199,11 @@ public class DailyDamDataTest extends BaseDatabaseTest {
         damRepository.save(dam);
 
         assertFalse(dam.getDailyDamsStatuses().isEmpty());
-        assertEquals(1, dailyDamStatusRepository.count());
+        assertEquals(1, dailyDamDataRepository.count());
 
         damRepository.delete(dam);
         damRepository.flush();
 
-        assertEquals(0, dailyDamStatusRepository.count());
+        assertEquals(0, dailyDamDataRepository.count());
     }
 }

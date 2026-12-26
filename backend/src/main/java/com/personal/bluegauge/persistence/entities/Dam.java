@@ -1,5 +1,6 @@
 package com.personal.bluegauge.persistence.entities;
 
+import com.personal.bluegauge.persistence.enumeration.DamCode;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,7 +15,8 @@ public class Dam {
 
 	@Id
 	@Column(name = "code", nullable = false)
-	private String code;
+	@Enumerated(EnumType.STRING)
+	private DamCode code;
 
 	@Column(name = "total_volume", nullable = false)
 	private Integer totalVolume;
