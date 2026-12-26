@@ -74,7 +74,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   page,
 }) => {
   const requests = await mockDamApi(page)
-  await restoreHistory(page, ['BATAK'])
+  await restoreHistory(page, ['BATA'])
   await observeCanvas(page)
   await page.goto('/')
 
@@ -87,8 +87,8 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await expect(canvas).toHaveAttribute('data-drawn-text', /Filling level/)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATAK', from: today, to: today },
-      { dam: 'BATAK', ...range },
+      { dam: 'BATA', from: today, to: today },
+      { dam: 'BATA', ...range },
     ]),
   )
   const swatch = legend.locator('.history-colour')
@@ -138,14 +138,14 @@ for (const outcome of ['empty', 'failure'] as const) {
   const scenario =
     outcome === 'failure' ? 'the history request fails' : 'selected dams have no history'
   test(`keeps current measurements visible when ${scenario}`, async ({ page }) => {
-    await restoreHistory(page, ['BATAK'])
+    await restoreHistory(page, ['BATA'])
     await mockDamApi(page, (route, query) => {
       if (query.get('from') === range.from) {
         if (outcome === 'failure') return route.fulfill({ status: 503 })
         return route.fulfill({
           json: [
             {
-              BATAK: {
+              BATA: {
                 currentLevel: 64.82,
                 currentInflow: 4.5,
                 currentOutflow: 6.75,
@@ -154,7 +154,7 @@ for (const outcome of ['empty', 'failure'] as const) {
               },
             },
             {
-              ISKAR: {
+              ISKA: {
                 currentLevel: 78.45,
                 currentInflow: 12.35,
                 currentOutflow: 8.2,
@@ -181,17 +181,7 @@ for (const locale of ['en', 'bg'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`fits a four-dam chart in ${locale} and ${theme} mode`, async ({ page }) => {
       await mockDamApi(page)
-      await restoreHistory(
-        page,
-        [
-          'SRECHENSKA_BARA',
-          'HRISTO_SMIRNENSKI',
-          'ALEXANDAR_STAMBOLIYSKI',
-          'BOLYAM_BEGLIK_SHIROKA_POLYANA',
-        ],
-        locale,
-        theme,
-      )
+      await restoreHistory(page, ['SRBA', 'HRSM', 'ALST', 'GBSP'], locale, theme)
       await page.goto('/')
       const card = page.locator('.historical-dam-card')
       const canvas = card.locator('canvas')

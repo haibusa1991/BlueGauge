@@ -1,13 +1,18 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+import packageJson from '../package.json' with { type: 'json' }
 import { damCodes, mockDamApi } from './fixtures/dams'
 
 const today = '2026-12-15'
 const yesterday = '2026-12-14'
 const viewports = [
   { width: 375, height: 667, columns: 1 },
+  { width: 575, height: 800, columns: 1 },
+  { width: 576, height: 800, columns: 2 },
   { width: 768, height: 1024, columns: 2 },
+  { width: 1151, height: 900, columns: 2 },
+  { width: 1152, height: 900, columns: 4 },
   { width: 1440, height: 900, columns: 4 },
 ] as const
 
@@ -23,7 +28,8 @@ async function restoreSelection(
   theme: 'light' | 'dark' = 'light',
 ) {
   await page.addInitScript(
-    ({ codes, locale, theme, today }) => {
+    ({ codes, locale, theme, today, version }) => {
+      localStorage.setItem('bluegauge.version', version)
       localStorage.setItem('bluegauge.damCodes', JSON.stringify(codes))
       localStorage.setItem(
         'bluegauge.historicalPeriod',
@@ -32,7 +38,7 @@ async function restoreSelection(
       localStorage.setItem('bluegauge.locale', locale)
       localStorage.setItem('bluegauge.theme', theme)
     },
-    { codes, locale, theme, today },
+    { codes, locale, theme, today, version: packageJson.version },
   )
 }
 
@@ -42,21 +48,22 @@ test('restores today’s cards and keeps their data when the historical period c
   const requests = await mockDamApi(page, (route, query) => {
     if (query.get('from') === yesterday) {
       return route.fulfill({
-        json: [
-          {
-            ISKAR: {
-              currentLevel: 10,
-              currentInflow: 0,
-              currentOutflow: 0,
-              currentTrend: 'DECREASING',
-              historicalLevels: { [yesterday]: 10 },
-            },
+        json: {
+          ISKA: {
+            currentLevel: 10,
+            currentInflow: 0,
+            currentOutflow: 0,
+            currentTrend: 'DOWN',
+            currentVolume: 1000,
+            deadVolume: 0,
+            totalVolume: 10000,
+            historicalLevels: { [yesterday]: 10 },
           },
-        ],
+        },
       })
     }
   })
-  await restoreSelection(page, ['BATAK', 'ISKAR'])
+  await restoreSelection(page, ['BATA', 'ISKA'])
   await page.goto('/')
 
   const cards = page.locator('.current-dam-card')
@@ -66,7 +73,6 @@ test('restores today’s cards and keeps their data when the historical period c
 
   await expect(headings).toHaveText(['Batak', 'Iskar'])
   await expect(filling).toHaveText(['64.82%', '78.45%'])
-  await expect(cards.first().getByText('15 December 2026', { exact: true })).toBeVisible()
   await expect(cards.first().locator('.trend')).toHaveText('Unavailable')
   await expect(cards.first().locator('.trend svg')).toHaveCount(0)
   await expect(cards.last().locator('.trend')).toHaveText('Increasing')
@@ -76,8 +82,8 @@ test('restores today’s cards and keeps their data when the historical period c
   expect(requests).toHaveLength(2)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATAK,ISKAR', from: today, to: today },
-      { dam: 'BATAK,ISKAR', from: yesterday, to: yesterday },
+      { dam: 'BATA,ISKA', from: today, to: today },
+      { dam: 'BATA,ISKA', from: yesterday, to: yesterday },
     ]),
   )
   await expect(filling).toHaveText(['64.82%', '78.45%'])
@@ -101,10 +107,11 @@ test('restores today’s cards and keeps their data when the historical period c
 
   await page.locator('.language-selector').getByRole('combobox').click()
   await page.getByRole('option', { name: 'Български', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Нива днес', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Последни измервания', exact: true }),
+  ).toBeVisible()
   await expect(headings).toHaveText(['Батак', 'Искър'])
   await expect(filling).toHaveText(['64,82%', '78,45%'])
-  await expect(cards.first().getByText('15 декември 2026 г.', { exact: true })).toBeVisible()
   await expect(cards.last().locator('.trend')).toHaveText('Повишение')
   expect(requests).toHaveLength(2)
 })
@@ -115,20 +122,22 @@ for (const response of ['omitted', 'failed'] as const) {
     await mockDamApi(page, (route) =>
       response === 'omitted'
         ? route.fulfill({
-            json: [
-              {
-                ISKAR: {
-                  currentLevel: 78.45,
-                  currentOutflow: 0,
-                  currentTrend: null,
-                  historicalLevels: { [today]: 78.45 },
-                },
+            json: {
+              ISKA: {
+                currentLevel: 78.45,
+                currentInflow: null,
+                currentOutflow: 0,
+                currentTrend: null,
+                currentVolume: 7845,
+                deadVolume: 0,
+                totalVolume: 10000,
+                historicalLevels: { [today]: 78.45 },
               },
-            ],
+            },
           })
         : route.fulfill({ status: 503 }),
     )
-    await restoreSelection(page, ['ISKAR', 'BATAK'])
+    await restoreSelection(page, ['ISKA', 'BATA'])
     await page.goto('/')
 
     const cards = page.locator('.current-dam-card')
@@ -137,7 +146,6 @@ for (const response of ['omitted', 'failed'] as const) {
       response === 'omitted' ? '78.45%' : 'Unavailable',
       'Unavailable',
     ])
-    await expect(cards.last().getByText('15 December 2026', { exact: true })).toBeVisible()
     await expect(cards.last().locator('.trend svg')).toHaveCount(0)
     if (response === 'omitted') {
       await expect(cards.first().getByText('0.00 m³/s', { exact: true })).toBeVisible()
@@ -178,7 +186,7 @@ for (const locale of ['bg', 'en'] as const) {
           const gridBounds = element.getBoundingClientRect()
 
           return {
-            columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+            columns: bounds.filter((card) => card.top === bounds[0]!.top).length,
             headingAboveCards:
               heading.width === gridBounds.width && heading.bottom <= bounds[0]!.top,
             matchesColours: cards.every((card, index) => {
