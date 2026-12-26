@@ -5,8 +5,8 @@ import java.util.Map;
 
 public record DamData(
 		Double currentLevel,
-		double currentInflow,
-		double currentOutflow,
+		Double currentInflow,
+		Double currentOutflow,
 		String currentTrend,
 		Map<LocalDate, Double> historicalLevels) {
 }
