@@ -42,11 +42,14 @@ provide(periodSelectionKey, periodSelection)
 .app-layout {
   --app-content-max-width: 1600px;
   inline-size: 100%;
+  block-size: auto;
+  min-block-size: 100dvh;
 }
 
 .app-layout :deep(.onyx-app__page) {
   display: grid;
   grid-template-rows: 1fr auto;
+  overflow: visible;
 }
 
 .app-layout :deep(.onyx-page) {

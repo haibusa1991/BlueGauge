@@ -119,7 +119,9 @@ for (const width of [375, 1440, 3440]) {
   })
 }
 
-test('scrolls into view after the historical chart on a long page', async ({ page }) => {
+test('scrolls the header away and reveals the footer after the historical chart', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
   await seedVersionedStorage(page, {
@@ -129,13 +131,19 @@ test('scrolls into view after the historical chart on a long page', async ({ pag
   await page.goto('/')
   const card = page.locator('.historical-dam-card')
   await expect(card.locator('canvas')).toBeVisible()
+  const header = page.locator('.application-top-bar')
   const footer = page.getByRole('contentinfo')
+  await expect(header).toBeInViewport({ ratio: 1 })
   await expect(footer).not.toBeInViewport()
   await footer.scrollIntoViewIfNeeded()
   await expect(footer).toBeInViewport({ ratio: 1 })
+  await expect(header).not.toBeInViewport()
   const chart = (await card.boundingBox())!
   const bar = (await footer.boundingBox())!
   expect(chart.y + chart.height).toBeLessThanOrEqual(bar.y)
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(header).toBeInViewport({ ratio: 1 })
 })
 
 test('keeps the repository link keyboard accessible during a catalogue error', async ({ page }) => {

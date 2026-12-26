@@ -68,3 +68,12 @@ const options = computed(() =>
     @update:model-value="emit('changeRange', $event)"
   />
 </template>
+
+<style scoped>
+@supports (position-area: bottom) and (max-block-size: stretch) {
+  .period-date-picker :deep(.onyx-basic-popover__dialog) {
+    max-block-size: stretch;
+    overflow-y: auto;
+  }
+}
+</style>
