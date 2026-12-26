@@ -58,11 +58,15 @@ export function useHistoricalDamPresentation(
         timeZone: 'UTC',
       }),
   )
-  const volumeFormat = computed(() => new Intl.NumberFormat(selection.locale))
-
-  function formatVolume(level: number) {
-    return `${volumeFormat.value.format(level)} m³`
-  }
+  const levelFormat = computed(
+    () =>
+      new Intl.NumberFormat(selection.locale, {
+        style: 'unit',
+        unit: 'percent',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  )
 
   const periodLabel = computed(() => {
     const from = calendarDate(selection.range.from)
@@ -77,7 +81,7 @@ export function useHistoricalDamPresentation(
         code: dam.code,
         name: dam.name,
         colour: dam.colour,
-        value: isReading(level) ? formatVolume(level) : getLabels().unavailable,
+        value: isReading(level) ? levelFormat.value.format(level) : getLabels().unavailable,
       }
     }),
   )
@@ -158,9 +162,11 @@ export function useHistoricalDamPresentation(
       },
       y: {
         type: 'linear',
+        min: 0,
+        max: 100,
         title: { display: true, text: getLabels().levelAxis, color: axisTitleColour.value },
         ticks: {
-          callback: (value) => volumeFormat.value.format(Number(value)),
+          callback: (value) => levelFormat.value.format(Number(value)),
         },
       },
     },
@@ -172,7 +178,7 @@ export function useHistoricalDamPresentation(
           label: (point) => {
             const level = point.parsed.y
             if (!isReading(level)) return ''
-            return [point.dataset.label ?? '', formatVolume(level)]
+            return [point.dataset.label ?? '', levelFormat.value.format(level)]
           },
         },
       },

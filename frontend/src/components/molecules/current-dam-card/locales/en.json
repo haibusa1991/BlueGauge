@@ -1,5 +1,5 @@
 {
-  "volume": "Water volume",
+  "filling": "Filling",
   "inflow": "Average daily inflow",
   "outflow": "Average daily outflow",
   "flowValue": "{value} m³/s",

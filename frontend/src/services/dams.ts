@@ -1,11 +1,14 @@
 type DamTrend = 'UP' | 'DOWN' | 'SIDE' | 'OVERFLOW'
 
-/** Volumes are in cubic metres and flows are in litres per second. */
+/** Levels are percentages from 0 to 100, volumes are in m³, and flows are in L/s. */
 export interface DamMeasurement {
   currentLevel: number | null
   currentInflow: number | null
   currentOutflow: number | null
   currentTrend: DamTrend | null
+  currentVolume: number
+  deadVolume: number
+  totalVolume: number
   historicalLevels: Partial<Record<string, number>>
 }
 

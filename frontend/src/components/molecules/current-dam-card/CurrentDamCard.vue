@@ -26,7 +26,15 @@ const props = defineProps<{ data: CurrentDamCardData }>()
 const messages = { bg, en }
 const labels = computed(() => messages[props.data.locale])
 
-const volumeFormat = computed(() => new Intl.NumberFormat(props.data.locale))
+const levelFormat = computed(
+  () =>
+    new Intl.NumberFormat(props.data.locale, {
+      style: 'unit',
+      unit: 'percent',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+)
 const flowFormat = computed(
   () =>
     new Intl.NumberFormat(props.data.locale, {
@@ -34,9 +42,9 @@ const flowFormat = computed(
       maximumFractionDigits: 3,
     }),
 )
-const volume = computed(() => {
+const filling = computed(() => {
   const value = props.data.measurement?.currentLevel
-  return value == null ? labels.value.unavailable : `${volumeFormat.value.format(value)} m³`
+  return value == null ? labels.value.unavailable : levelFormat.value.format(value)
 })
 
 function formatFlow(value: number | null | undefined) {
@@ -75,8 +83,8 @@ const trend = computed(() => {
     </div>
     <dl v-else class="card-values">
       <div>
-        <dt>{{ labels.volume }}</dt>
-        <dd class="volume-value">{{ volume }}</dd>
+        <dt>{{ labels.filling }}</dt>
+        <dd class="filling-value">{{ filling }}</dd>
       </div>
       <div>
         <dt>{{ labels.inflow }}</dt>
@@ -126,7 +134,7 @@ const trend = computed(() => {
   margin: 0;
 }
 
-.card-values .volume-value {
+.card-values .filling-value {
   font-size: var(--onyx-font-size-xl);
   font-weight: var(--onyx-font-weight-semibold);
 }
