@@ -10,5 +10,6 @@ public record DamData(
 		String currentTrend,
 		Integer currentVolume,
 		Integer deadVolume,
+		Integer totalVolume,
 		Map<LocalDate, Double> historicalLevels) {
 }

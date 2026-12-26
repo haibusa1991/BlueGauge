@@ -47,14 +47,16 @@ public class DamServiceImpl implements DamService {
         for (LatestReading reading : latestReadings) {
             String damCode = reading.getDamCode();
             int currentVolume = reading.getCurrentVolume();
+            int totalVolume = reading.getTotalVolume();
 
             DamData damData = new DamData(
-                    calculateLevelPercentage(currentVolume, reading.getTotalVolume()),
+                    calculateLevelPercentage(currentVolume, totalVolume),
                     reading.getInflow(),
                     reading.getOutflow(),
                     reading.getTrend(),
                     currentVolume,
                     reading.getDeadVolume(),
+                    totalVolume,
                     levelsByDam.getOrDefault(damCode, Map.of())
             );
 

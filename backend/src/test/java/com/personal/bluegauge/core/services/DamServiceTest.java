@@ -48,9 +48,11 @@ class DamServiceTest {
         assertThat(data).usingRecursiveComparison()
                 .withComparatorForType(LEVEL_COMPARATOR, Double.class)
                 .isEqualTo(Map.of(
-                        "ISKA", new DamData(77.827157, 4_230.0, 5_764.0, "DOWN", 509_964_000, 87_200_000,
+                        "ISKA", new DamData(77.827157, 4_230.0, 5_764.0, "DOWN",
+                                509_964_000, 87_200_000, 655_252_000,
                                 Map.of(from, 76.697667, intermediate, 77.382595, to, 77.746272)),
-                        "OVCH", new DamData(63.022802, null, null, "SIDE", 39_359_000, 31_025_000,
+                        "OVCH", new DamData(63.022802, null, null, "SIDE",
+                                39_359_000, 31_025_000, 62_452_000,
                                 Map.of(from, 65.752898, intermediate, 66.342151, to, 66.736053))
                 ));
     }
@@ -64,9 +66,11 @@ class DamServiceTest {
         assertThat(data).usingRecursiveComparison()
                 .withComparatorForType(LEVEL_COMPARATOR, Double.class)
                 .isEqualTo(Map.of(
-                        "DYAK", new DamData(47.016949, 0.0, 291.0, "DOWN", 16_644_000, 8_000_000,
+                        "DYAK", new DamData(47.016949, 0.0, 291.0, "DOWN",
+                                16_644_000, 8_000_000, 35_400_000,
                                 Map.of(day, 47.016949)),
-                        "OVCH", new DamData(63.022802, null, null, "SIDE", 39_359_000, 31_025_000, Map.of())
+                        "OVCH", new DamData(63.022802, null, null, "SIDE",
+                                39_359_000, 31_025_000, 62_452_000, Map.of())
                 ));
     }
 
@@ -80,7 +84,7 @@ class DamServiceTest {
 
         Map<String, DamData> data = damService.getDamData(List.of("PCHE"), day, day);
 
-        assertEquals(Map.of("PCHE", new DamData(100.0, null, null, null, volumeAboveCapacity, 34_200_000,
-                Map.of(day, 100.0))), data);
+        assertEquals(Map.of("PCHE", new DamData(100.0, null, null, null,
+                volumeAboveCapacity, 34_200_000, 54_200_000, Map.of(day, 100.0))), data);
     }
 }
