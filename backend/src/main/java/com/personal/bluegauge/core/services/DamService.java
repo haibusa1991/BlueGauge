@@ -1,7 +1,5 @@
 package com.personal.bluegauge.core.services;
 
-import com.personal.bluegauge.persistence.enumeration.DamCode;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -30,5 +28,5 @@ public interface DamService {
 	 * @param to the end date of the period
 	 * @return a map of dam codes to their corresponding data for the specified period
 	 */
-	Map<DamCode, DamData> getDamData(List<String> damCodes, LocalDate from, LocalDate to);
+	Map<String, DamData> getDamData(List<String> damCodes, LocalDate from, LocalDate to);
 }

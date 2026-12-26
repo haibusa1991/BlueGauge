@@ -2,7 +2,6 @@ package com.personal.bluegauge.restapi.controllers;
 
 import com.personal.bluegauge.core.services.DamData;
 import com.personal.bluegauge.core.services.DamService;
-import com.personal.bluegauge.persistence.enumeration.DamCode;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -20,7 +19,7 @@ import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.LAST_DA
 
 @RestController
 @RequiredArgsConstructor
-public class DamsController {
+public class DamController {
 
 	private final DamService damService;
 
@@ -35,7 +34,7 @@ public class DamsController {
 	}
 
 	@GetMapping(DAMS_DATA)
-	public Map<DamCode, DamData> getDamData(
+	public Map<String, DamData> getDamData(
 			@RequestParam("dam") @Size(min = 1, max = 4) List<String> damCodes,
 			@RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
