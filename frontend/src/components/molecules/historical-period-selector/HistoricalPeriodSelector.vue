@@ -35,6 +35,7 @@ const options = computed(() =>
 
 <template>
   <OnyxSelect
+    class="period-selector"
     :model-value="data.period"
     :options="options"
     :label="labels.label"
@@ -46,6 +47,7 @@ const options = computed(() =>
   />
   <OnyxUnstableDatePickerV2
     v-if="!data.skeleton && data.period === 'customDay'"
+    class="period-date-picker"
     :model-value="data.customDay"
     :label="labels.dayLabel"
     :max="data.pickerMax"
@@ -56,6 +58,7 @@ const options = computed(() =>
   />
   <OnyxUnstableDatePickerV2
     v-else-if="!data.skeleton && data.period === 'customPeriod'"
+    class="period-date-picker"
     :model-value="data.customRange"
     :label="labels.rangeLabel"
     :max="data.pickerMax"

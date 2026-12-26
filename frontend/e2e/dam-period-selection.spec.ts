@@ -27,15 +27,29 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
 }) => {
   const requests = await mockDamApi(page)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
+  await page.setViewportSize({ width: 768, height: 900 })
   await page.goto('/')
   const select = page.getByRole('combobox', { name: 'Dams', exact: true })
+  const period = page.getByRole('combobox', { name: 'Period', exact: true })
   const tags = page.locator('.selected-dams').getByRole('listitem')
   const cards = page.locator('.current-dam-card')
   const error = page.locator('.dam-selector .onyx-form-element-v2__message--danger')
 
+  async function expectAlignedSelectors() {
+    await expect
+      .poll(async () => {
+        const [damBox, periodBox] = await Promise.all([select.boundingBox(), period.boundingBox()])
+        if (!damBox || !periodBox) return Infinity
+
+        return Math.abs(damBox.y + damBox.height - (periodBox.y + periodBox.height))
+      })
+      .toBeLessThan(1)
+  }
+
   await expect(select).toHaveAttribute('placeholder', 'Choose dams to check')
   await expect(select).toHaveValue('')
-  await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveValue('Yesterday')
+  await expect(period).toHaveValue('Yesterday')
+  await expectAlignedSelectors()
   await expect(error).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Latest readings' })).toHaveCount(0)
   await expect(cards).toHaveCount(0)
@@ -47,6 +61,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
 
   for (const name of ['Iskar', 'Batak', 'Srechenska Bara', 'Hristo Smirnenski']) {
     await page.getByRole('option', { name, exact: true }).click()
+    await expectAlignedSelectors()
   }
   await expect(tags).toHaveCount(4)
   await expect(cards.getByRole('heading')).toHaveText([
@@ -280,8 +295,12 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
         const period = (await page
           .getByRole('combobox', { name: periodLabel, exact: true })
           .boundingBox())!
-        if (width === 375) expect(period.y).toBeGreaterThan(dams.y + dams.height)
-        else expect(period.x).toBeGreaterThan(dams.x + dams.width)
+        if (width === 375) {
+          expect(period.y).toBeGreaterThan(dams.y + dams.height)
+        } else {
+          expect(period.x).toBeGreaterThan(dams.x + dams.width)
+          expect(period.y + period.height).toBeCloseTo(dams.y + dams.height, 0)
+        }
 
         for (const tag of await tags.all()) await expect(tag).toBeInViewport()
         expect(
