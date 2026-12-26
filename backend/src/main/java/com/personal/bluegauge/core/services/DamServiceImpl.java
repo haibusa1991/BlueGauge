@@ -35,9 +35,10 @@ public class DamServiceImpl implements DamService {
     public Map<String, DamData> getDamData(List<String> damCodes, LocalDate from, LocalDate to) {
         List<HistoricalLevel> historicalLevels = dailyDamDataRepository.findLevelsByDamCodesAndDateRange(damCodes, from, to);
         Map<String, Map<LocalDate, Double>> levelsByDam = new HashMap<>();
-        for (HistoricalLevel level : historicalLevels) {
-            levelsByDam.computeIfAbsent(level.getDamCode(), _ -> new HashMap<>())
-                    .put(level.getDate(), level.getLevel());
+        for (HistoricalLevel reading : historicalLevels) {
+            double level = calculateLevelPercentage(reading.getVolume(), reading.getTotalVolume());
+            levelsByDam.computeIfAbsent(reading.getDamCode(), _ -> new HashMap<>())
+                    .put(reading.getDate(), level);
         }
 
         List<LatestReading> latestReadings = dailyDamDataRepository.findLatestByDamCodes(damCodes);
@@ -45,12 +46,15 @@ public class DamServiceImpl implements DamService {
 
         for (LatestReading reading : latestReadings) {
             String damCode = reading.getDamCode();
+            int currentVolume = reading.getCurrentVolume();
 
             DamData damData = new DamData(
-                    reading.getLevel(),
+                    calculateLevelPercentage(currentVolume, reading.getTotalVolume()),
                     reading.getInflow(),
                     reading.getOutflow(),
                     reading.getTrend(),
+                    currentVolume,
+                    reading.getDeadVolume(),
                     levelsByDam.getOrDefault(damCode, Map.of())
             );
 
@@ -58,5 +62,10 @@ public class DamServiceImpl implements DamService {
         }
 
         return dataByDam;
+    }
+
+    private double calculateLevelPercentage(int volume, int totalVolume) {
+        double level = 100.0 * volume / totalVolume;
+        return level > 100 ? 100 : level;
     }
 }

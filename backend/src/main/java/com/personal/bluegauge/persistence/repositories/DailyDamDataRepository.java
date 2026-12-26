@@ -19,7 +19,9 @@ public interface DailyDamDataRepository extends JpaRepository<DailyDamData, UUID
     Optional<LocalDate> findLastUpdated();
 
     @Query(value = """
-            SELECT dam.code AS "damCode", latest.level, latest.inflow, latest.outflow, latest.trend
+            SELECT dam.code AS "damCode", latest.level AS "currentVolume",
+                   dam.total_volume AS "totalVolume", dam.dead_volume AS "deadVolume",
+                   latest.inflow, latest.outflow, latest.trend
             FROM dams dam
             CROSS JOIN LATERAL (
                 SELECT data.level, data.inflow, data.outflow, data.trend
@@ -33,9 +35,11 @@ public interface DailyDamDataRepository extends JpaRepository<DailyDamData, UUID
     List<LatestReading> findLatestByDamCodes(@Param("damCodes") List<String> damCodes);
 
     @Query(value = """
-            SELECT dam_code AS "damCode", date, level
-            FROM daily_dam_data
-            WHERE dam_code IN (:damCodes) AND date BETWEEN :from AND :to
+            SELECT data.dam_code AS "damCode", data.date, data.level AS volume,
+                   dam.total_volume AS "totalVolume"
+            FROM daily_dam_data data
+            JOIN dams dam ON dam.code = data.dam_code
+            WHERE data.dam_code IN (:damCodes) AND data.date BETWEEN :from AND :to
             """, nativeQuery = true)
     List<HistoricalLevel> findLevelsByDamCodesAndDateRange(
             @Param("damCodes") List<String> damCodes,
@@ -45,7 +49,11 @@ public interface DailyDamDataRepository extends JpaRepository<DailyDamData, UUID
     interface LatestReading {
         String getDamCode();
 
-        Double getLevel();
+        Integer getCurrentVolume();
+
+        Integer getTotalVolume();
+
+        Integer getDeadVolume();
 
         Double getInflow();
 
@@ -59,6 +67,8 @@ public interface DailyDamDataRepository extends JpaRepository<DailyDamData, UUID
 
         LocalDate getDate();
 
-        Double getLevel();
+        Integer getVolume();
+
+        Integer getTotalVolume();
     }
 }
