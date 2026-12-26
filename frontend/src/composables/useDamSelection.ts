@@ -19,10 +19,9 @@ function restoreDamCodes(catalogue: string[]) {
     if (Array.isArray(stored)) {
       if (stored.length === 0) return []
 
-      const available = stored
-        .filter((code): code is string => typeof code === 'string')
-        .map((code) => legacyDamCodes.get(code) ?? code)
-        .filter((code) => catalogue.includes(code))
+      const available = stored.filter(
+        (code): code is string => typeof code === 'string' && catalogue.includes(code),
+      )
 
       if (available.length) return [...new Set(available)].slice(0, maxSelectedDams)
     }

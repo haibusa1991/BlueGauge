@@ -6,10 +6,21 @@ import { createApp, watchEffect } from 'vue'
 import { createOnyx } from 'sit-onyx'
 import bgBG from 'sit-onyx/locales/bg-BG.json'
 
+import { version as applicationVersion } from '../package.json'
 import App from './App.vue'
 import { useErrorToast } from './composables/useErrorToast'
 import { createPreferences, preferencesKey } from './composables/usePreferences'
 import router from './router'
+
+const versionKey = 'bluegauge.version'
+try {
+  const storage = window.localStorage
+  if (storage.getItem(versionKey) !== applicationVersion) {
+    storage.clear()
+    storage.setItem(versionKey, applicationVersion)
+  }
+} catch {
+}
 
 const app = createApp(App)
 const preferences = createPreferences((message) => {
