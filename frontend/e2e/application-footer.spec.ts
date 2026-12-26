@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 import { damCodes, mockDamApi } from './fixtures/dams'
+import { seedVersionedStorage } from './fixtures/storage'
 
-const updateRoute = '**/api/v1/dams/update'
+const updateRoute = '**/api/v1/dams/last-update'
 const credit = 'данните са предоставени от НИМХ'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
@@ -50,7 +51,7 @@ test('fetches once and translates the calendar date and GitHub link without relo
 for (const status of [201, 204, 404, 500]) {
   test(`silently omits the update label and date on HTTP ${status}`, async ({ page }) => {
     await page.route(updateRoute, (route) =>
-      route.fulfill(status === 204 ? { status } : { status, json: { lastUpdate: '2026-12-03' } }),
+      route.fulfill(status === 204 ? { status } : { status, json: '2026-12-03' }),
     )
     const updateResponse = page.waitForResponse(updateRoute)
     await page.goto('/')
@@ -121,13 +122,10 @@ for (const width of [375, 1440, 3440]) {
 test('scrolls into view after the historical chart on a long page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'))
-  await page.addInitScript(
-    (codes) => {
-      localStorage.setItem('bluegauge.damCodes', JSON.stringify(codes))
-      localStorage.setItem('bluegauge.historicalPeriod', '{"id":"lastWeek"}')
-    },
-    damCodes.slice(0, 4),
-  )
+  await seedVersionedStorage(page, {
+    'bluegauge.damCodes': JSON.stringify(damCodes.slice(0, 4)),
+    'bluegauge.historicalPeriod': JSON.stringify({ id: 'lastWeek' }),
+  })
   await page.goto('/')
   const card = page.locator('.historical-dam-card')
   await expect(card.locator('canvas')).toBeVisible()

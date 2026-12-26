@@ -10,8 +10,8 @@ export function useLastUpdate(locale: () => Locale) {
   const request = new AbortController()
 
   onMounted(async () => {
-    const data = await getLastUpdate(request.signal).catch(() => undefined)
-    lastUpdate.value = data?.lastUpdate
+    const date = await getLastUpdate(request.signal).catch(() => undefined)
+    if (!request.signal.aborted) lastUpdate.value = date
   })
 
   onScopeDispose(() => request.abort())

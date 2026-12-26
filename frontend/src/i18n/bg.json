@@ -5,7 +5,7 @@
   "dams": {
     "waterFlowHeading": "Нива на язовирите и водни потоци",
     "selectionHeading": "Изберете язовири и период",
-    "todayLevelsHeading": "Нива днес",
+    "latestReadingsHeading": "Последни измервания",
     "empty": "Няма налични язовири.",
     "catalogueError": "Нещо се обърка."
   }

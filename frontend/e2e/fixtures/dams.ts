@@ -2,55 +2,50 @@ import type { Page, Route } from '@playwright/test'
 
 import type { DamMeasurement } from '../../src/services/dams'
 
-export const damCodes = [
-  'ISKAR',
-  'BATAK',
-  'SRECHENSKA_BARA',
-  'HRISTO_SMIRNENSKI',
-  'ALEXANDAR_STAMBOLIYSKI',
-  'BOLYAM_BEGLIK_SHIROKA_POLYANA',
-]
+export const damCodes = ['ISKA', 'BATA', 'SRBA', 'HRSM', 'ALST', 'GBSP']
 
-const measurements: Partial<Record<string, Omit<DamMeasurement, 'historicalLevels'>>> = {
-  ISKAR: {
+const measurements: Record<string, Partial<DamMeasurement>> = {
+  ISKA: {
     currentLevel: 78.45,
-    currentInflow: 12.35,
-    currentOutflow: 8.2,
-    currentTrend: 'INCREASING',
+    currentInflow: 12350,
+    currentOutflow: 8200,
+    currentTrend: 'UP',
   },
-  HRISTO_SMIRNENSKI: {
+  HRSM: {
     currentLevel: 72.31,
-    currentInflow: 0.9,
-    currentOutflow: 1.15,
-    currentTrend: 'DECREASING',
+    currentInflow: 900,
+    currentOutflow: 1150,
+    currentTrend: 'DOWN',
   },
-  BOLYAM_BEGLIK_SHIROKA_POLYANA: {
+  GBSP: {
     currentLevel: 91.08,
     currentInflow: 0,
     currentOutflow: 0,
-    currentTrend: 'UNCHANGED',
+    currentTrend: 'SIDE',
   },
 }
 const defaultMeasurement = {
   currentLevel: 64.82,
-  currentInflow: 4.5,
-  currentOutflow: 6.75,
+  currentInflow: 4500,
+  currentOutflow: 6750,
   currentTrend: null,
+  deadVolume: 0,
+  totalVolume: 10000,
 }
 
 function damMeasurement(code: string, from: string, to: string): DamMeasurement {
-  const current = measurements[code] ?? defaultMeasurement
+  const current = { ...defaultMeasurement, ...measurements[code] }
   const daily: DamMeasurement['historicalLevels'] = {
     '2026-12-01': current.currentLevel ?? undefined,
-    '2026-12-03': code === 'BATAK' ? 0 : (current.currentLevel ?? undefined),
+    '2026-12-03': code === 'BATA' ? 0 : (current.currentLevel ?? undefined),
     '2026-12-15': current.currentLevel ?? undefined,
   }
-  if (code !== 'BATAK') daily['2026-12-02'] = current.currentLevel ?? undefined
+  if (code !== 'BATA') daily['2026-12-02'] = current.currentLevel ?? undefined
 
   const historicalLevels = Object.fromEntries(
     Object.entries(daily).filter(([date]) => date >= from && date <= to),
   )
-  return { ...current, historicalLevels }
+  return { ...current, currentVolume: (current.currentLevel ?? 0) * 100, historicalLevels }
 }
 
 export async function mockDamApi(
@@ -59,9 +54,7 @@ export async function mockDamApi(
 ) {
   const requests: Record<string, string>[] = []
   await page.route('**/api/v1/dams', (route) => route.fulfill({ json: damCodes }))
-  await page.route('**/api/v1/dams/update', (route) =>
-    route.fulfill({ json: { lastUpdate: '2026-12-03' } }),
-  )
+  await page.route('**/api/v1/dams/last-update', (route) => route.fulfill({ json: '2026-12-03' }))
   await page.route('**/api/v1/dams/data?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     requests.push(Object.fromEntries(params))
@@ -73,9 +66,7 @@ export async function mockDamApi(
     const from = params.get('from') ?? ''
     const to = params.get('to') ?? ''
     return route.fulfill({
-      json: selected.map((code) => ({
-        [code]: damMeasurement(code, from, to),
-      })),
+      json: Object.fromEntries(selected.map((code) => [code, damMeasurement(code, from, to)])),
     })
   })
 

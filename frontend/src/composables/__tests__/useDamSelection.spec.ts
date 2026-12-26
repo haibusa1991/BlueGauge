@@ -2,6 +2,8 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 
+import type { DamMeasurement } from '@/services/dams'
+
 import { createDamSelection } from '../useDamSelection'
 import { createPeriodSelection } from '../usePeriodSelection'
 
@@ -10,11 +12,14 @@ const periodKey = 'bluegauge.historicalPeriod'
 const today = '2026-12-15'
 const yesterday = '2026-12-14'
 const codes = ['ISKAR', 'BATAK', 'SRECHENSKA_BARA', 'HRISTO_SMIRNENSKI', 'ALEXANDAR_STAMBOLIYSKI']
-const measurement = {
+const measurement: DamMeasurement = {
   currentLevel: 0,
   currentInflow: 0,
   currentOutflow: 0,
   currentTrend: null,
+  currentVolume: 0,
+  deadVolume: 0,
+  totalVolume: 10000,
   historicalLevels: {},
 }
 const fetchMock = vi.fn<typeof fetch>()
@@ -31,7 +36,7 @@ function responseFor(input: Parameters<typeof fetch>[0]) {
   const selected = url.searchParams.get('dam')?.split(',') ?? []
   const date = url.searchParams.get('from')
   return Response.json(
-    selected.map((code) => ({ [code]: date ? measurementOn(date) : measurement })),
+    Object.fromEntries(selected.map((code) => [code, date ? measurementOn(date) : measurement])),
   )
 }
 
@@ -223,7 +228,7 @@ describe('dam and period state', () => {
         { dam: 'BATAK', from: yesterday, to: yesterday },
       ]),
     )
-    oldResponse.resolve(Response.json([{ ISKAR: measurement }]))
+    oldResponse.resolve(Response.json({ ISKAR: measurement }))
     await flushPromises()
     expect(dams.currentMeasurements.value).toEqual({ BATAK: measurementOn(today) })
     expect(dams.measurements.value).toEqual({ BATAK: measurementOn(yesterday) })
@@ -252,7 +257,7 @@ describe('dam and period state', () => {
       { dam: 'ISKAR', from: '2026-11-01', to: '2026-11-30' },
     ])
     expect(measurementRequests()[2]?.signal?.aborted).toBe(true)
-    stale.resolve(Response.json([{ ISKAR: measurementOn('2026-12-08') }]))
+    stale.resolve(Response.json({ ISKAR: measurementOn('2026-12-08') }))
     await flushPromises()
     expect(dams.measurements.value).toEqual({})
     expect(dams.historyLoading.value).toBe(true)
@@ -301,7 +306,7 @@ describe('dam and period state', () => {
       currentLevel: 78.45,
       historicalLevels: { [today]: 78.45 },
     }
-    currentResponse.resolve(Response.json([{ ISKAR: currentMeasurement }]))
+    currentResponse.resolve(Response.json({ ISKAR: currentMeasurement }))
     await flushPromises()
     expect(dams.currentLoading.value).toBe(false)
     expect(dams.historyLoading.value).toBe(false)
@@ -319,9 +324,7 @@ describe('dam and period state', () => {
     const { dams } = setup()
     await flushPromises()
 
-    fetchMock.mockResolvedValueOnce(
-      Response.json([{ ISKAR: measurement }, { UNKNOWN: measurement }]),
-    )
+    fetchMock.mockResolvedValueOnce(Response.json({ ISKAR: measurement, UNKNOWN: measurement }))
     dams.setSelectedCodes(['ISKAR', 'BATAK'])
     await flushPromises()
     expect(dams.currentMeasurements.value).toEqual({ ISKAR: measurement })

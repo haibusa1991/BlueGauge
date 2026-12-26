@@ -58,7 +58,7 @@ export function useHistoricalDamPresentation(
         timeZone: 'UTC',
       }),
   )
-  const percentageFormat = computed(
+  const levelFormat = computed(
     () =>
       new Intl.NumberFormat(selection.locale, {
         style: 'unit',
@@ -81,7 +81,7 @@ export function useHistoricalDamPresentation(
         code: dam.code,
         name: dam.name,
         colour: dam.colour,
-        value: isReading(level) ? percentageFormat.value.format(level) : getLabels().unavailable,
+        value: isReading(level) ? levelFormat.value.format(level) : getLabels().unavailable,
       }
     }),
   )
@@ -162,11 +162,11 @@ export function useHistoricalDamPresentation(
       },
       y: {
         type: 'linear',
-        beginAtZero: true,
-        suggestedMax: 100,
+        min: 0,
+        max: 100,
         title: { display: true, text: getLabels().levelAxis, color: axisTitleColour.value },
         ticks: {
-          callback: (value) => percentageFormat.value.format(Number(value)),
+          callback: (value) => levelFormat.value.format(Number(value)),
         },
       },
     },
@@ -178,7 +178,7 @@ export function useHistoricalDamPresentation(
           label: (point) => {
             const level = point.parsed.y
             if (!isReading(level)) return ''
-            return [point.dataset.label ?? '', percentageFormat.value.format(level)]
+            return [point.dataset.label ?? '', levelFormat.value.format(level)]
           },
         },
       },

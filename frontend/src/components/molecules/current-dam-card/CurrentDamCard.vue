@@ -3,6 +3,7 @@ import {
   iconArrowSmallDownRight,
   iconArrowSmallRight,
   iconArrowSmallUpRight,
+  iconTriangleWarning,
 } from '@sit-onyx/icons'
 import { OnyxCard, OnyxHeadline, OnyxIcon, OnyxSkeleton } from 'sit-onyx'
 import { computed } from 'vue'
@@ -17,7 +18,6 @@ export interface CurrentDamCardData {
   name: string
   colour?: string
   locale: Locale
-  observationDate: string
   loading: boolean
   measurement?: DamMeasurement
 }
@@ -26,34 +26,45 @@ const props = defineProps<{ data: CurrentDamCardData }>()
 const messages = { bg, en }
 const labels = computed(() => messages[props.data.locale])
 
-const fractionDigits = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-const numberFormat = computed(() => new Intl.NumberFormat(props.data.locale, fractionDigits))
-const percentageFormat = computed(
-  () => new Intl.NumberFormat(props.data.locale, { ...fractionDigits, style: 'unit', unit: 'percent' }),
+const levelFormat = computed(
+  () =>
+    new Intl.NumberFormat(props.data.locale, {
+      style: 'unit',
+      unit: 'percent',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+)
+const flowFormat = computed(
+  () =>
+    new Intl.NumberFormat(props.data.locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 3,
+    }),
 )
 const filling = computed(() => {
   const value = props.data.measurement?.currentLevel
-  return value == null ? labels.value.unavailable : percentageFormat.value.format(value)
+  return value == null ? labels.value.unavailable : levelFormat.value.format(value)
 })
 
 function formatFlow(value: number | null | undefined) {
   if (value == null) return labels.value.unavailable
 
-  return labels.value.flowValue.replace('{value}', numberFormat.value.format(value))
+  return labels.value.flowValue.replace('{value}', flowFormat.value.format(value / 1_000))
 }
 
 const trendIcons = {
-  INCREASING: iconArrowSmallUpRight,
-  DECREASING: iconArrowSmallDownRight,
-  UNCHANGED: iconArrowSmallRight,
+  UP: iconArrowSmallUpRight,
+  DOWN: iconArrowSmallDownRight,
+  SIDE: iconArrowSmallRight,
+  OVERFLOW: iconTriangleWarning,
 }
 
 const trend = computed(() => {
   const code = props.data.measurement?.currentTrend
   if (!code || !Object.hasOwn(trendIcons, code)) return
 
-  const direction = code as keyof typeof trendIcons
-  return { icon: trendIcons[direction], label: labels.value.trends[direction] }
+  return { icon: trendIcons[code], label: labels.value.trends[code] }
 })
 </script>
 
@@ -71,10 +82,6 @@ const trend = computed(() => {
       <OnyxSkeleton class="skeleton-line" />
     </div>
     <dl v-else class="card-values">
-      <div>
-        <dt>{{ labels.observationDate }}</dt>
-        <dd>{{ data.observationDate }}</dd>
-      </div>
       <div>
         <dt>{{ labels.filling }}</dt>
         <dd class="filling-value">{{ filling }}</dd>

@@ -1,15 +1,14 @@
 {
-  "observationDate": "Дата на наблюдение",
   "filling": "Запълненост",
-  "fillingChange": "Дневна промяна в запълнеността",
   "inflow": "Среднодневен приток",
   "outflow": "Среднодневен отток",
   "flowValue": "{value} м³/с",
   "trend": "Тенденция",
   "unavailable": "Няма данни",
   "trends": {
-    "INCREASING": "Повишение",
-    "DECREASING": "Понижение",
-    "UNCHANGED": "Без промяна"
+    "UP": "Повишение",
+    "DOWN": "Понижение",
+    "SIDE": "Без промяна",
+    "OVERFLOW": "Преливане"
   }
 }

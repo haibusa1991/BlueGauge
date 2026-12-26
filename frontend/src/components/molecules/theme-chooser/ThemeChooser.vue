@@ -14,6 +14,7 @@ const emit = defineEmits<{ change: [theme: Theme] }>()
     <OnyxIcon :icon="iconSunny" size="16px" />
     <OnyxSwitch
       class="theme-switch"
+      :label="{ label: 'Swith theme', hidden: true }"
       :model-value="theme === 'dark'"
       @update:model-value="emit('change', $event ? 'dark' : 'light')"
     />

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
 import { damCodes, mockDamApi } from './fixtures/dams'
+import { seedVersionedStorage } from './fixtures/storage'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
 
@@ -14,9 +15,6 @@ const languageLabels = [
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T22:30:00Z'))
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('bluegauge.locale')) localStorage.setItem('bluegauge.locale', 'en')
-  })
 })
 
 async function chooseOption(page: Page, select: Locator, name: string) {
@@ -28,6 +26,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   page,
 }) => {
   const requests = await mockDamApi(page)
+  await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await page.goto('/')
   const select = page.getByRole('combobox', { name: 'Dams', exact: true })
   const tags = page.locator('.selected-dams').getByRole('listitem')
@@ -38,7 +37,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(select).toHaveValue('')
   await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveValue('Yesterday')
   await expect(error).toBeHidden()
-  await expect(page.getByRole('heading', { name: '15 December 2026' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Latest readings' })).toHaveCount(0)
   await expect(cards).toHaveCount(0)
   expect(requests).toHaveLength(0)
 
@@ -62,7 +61,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Golyam Beglik–Shiroka Polyana', exact: true }),
   ).toBeDisabled()
-  const dam = 'ISKAR,BATAK,SRECHENSKA_BARA,HRISTO_SMIRNENSKI'
+  const dam = 'ISKA,BATA,SRBA,HRSM'
   await expect
     .poll(() => requests.filter((request) => request.dam === dam))
     .toEqual(
@@ -81,7 +80,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   ).toBeEnabled()
   await expect
     .poll(() => requests.slice(-2).map((request) => request.dam))
-    .toEqual(['ISKAR', 'ISKAR'])
+    .toEqual(['ISKA', 'ISKA'])
   await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
   const beforeClear = requests.length
 
@@ -93,7 +92,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(error).toContainText('You need to select at least 1 dam')
   await expect(tags).toHaveCount(0)
   await expect(cards).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Todays levels' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Latest readings' })).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('bluegauge.damCodes'))).toBe('[]')
   expect(requests).toHaveLength(beforeClear)
 
@@ -113,12 +112,10 @@ test('shows both skeletons and restores the dam with separate current and histor
     await catalogue.promise
     await route.fulfill({ json: damCodes })
   })
-  await page.addInitScript(() => {
-    localStorage.setItem('bluegauge.damCodes', '["BATAK","UNKNOWN","BATAK"]')
-    localStorage.setItem(
-      'bluegauge.historicalPeriod',
-      '{"id":"customDay","customDay":"2026-12-02"}',
-    )
+  await seedVersionedStorage(page, {
+    'bluegauge.locale': 'en',
+    'bluegauge.damCodes': JSON.stringify(['BATA', 'BATAK', 'UNKNOWN', 'BATA']),
+    'bluegauge.historicalPeriod': JSON.stringify({ id: 'customDay', customDay: '2026-12-02' }),
   })
 
   try {
@@ -139,8 +136,8 @@ test('shows both skeletons and restores the dam with separate current and histor
   await expect
     .poll(() => [...requests].sort((a, b) => a.from!.localeCompare(b.from!)))
     .toEqual([
-      { dam: 'BATAK', from: '2026-12-02', to: '2026-12-02' },
-      { dam: 'BATAK', from: today, to: today },
+      { dam: 'BATA', from: '2026-12-02', to: '2026-12-02' },
+      { dam: 'BATA', from: today, to: today },
     ])
 })
 
@@ -149,6 +146,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
 }) => {
   const requests = await mockDamApi(page)
   const historicalRequests = () => requests.filter(({ from, to }) => from !== today || to !== today)
+  await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await page.goto('/')
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
@@ -181,7 +179,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await dam.press('Escape')
   await expect
     .poll(historicalRequests)
-    .toEqual([{ dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' }])
+    .toEqual([{ dam: 'ISKA', from: '2026-12-08', to: '2026-12-14' }])
 
   await chooseOption(page, period, 'Custom day')
   await toggleCalendar.click()
@@ -191,7 +189,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await calendar.getByRole('button', { name: 'Tuesday, December 1, 2026' }).click()
   await expect
     .poll(() => historicalRequests().at(-1))
-    .toEqual({ dam: 'ISKAR', from: '2026-12-01', to: '2026-12-01' })
+    .toEqual({ dam: 'ISKA', from: '2026-12-01', to: '2026-12-01' })
 
   const beforeRange = historicalRequests().length
   await chooseOption(page, period, 'Custom period')
@@ -207,7 +205,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await calendar.getByRole('button', { name: 'Tuesday, December 8, 2026' }).click()
   await expect
     .poll(() => historicalRequests().slice(beforeRange))
-    .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
+    .toEqual([{ dam: 'ISKA,BATA', from: '2026-12-01', to: '2026-12-08' }])
 
   const beforePreferences = requests.length
   const swatches = page.locator('.selected-dams svg circle')
@@ -226,7 +224,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await page.reload()
   await expect
     .poll(() => historicalRequests().slice(historicalBeforeReload))
-    .toEqual([{ dam: 'ISKAR,BATAK', from: '2026-12-01', to: '2026-12-08' }])
+    .toEqual([{ dam: 'ISKA,BATA', from: '2026-12-01', to: '2026-12-08' }])
   await expect(picker.getByRole('combobox')).toHaveValue('01.12.2026 г. - 08.12.2026 г.')
   expect(await colours()).toEqual(darkColours)
 })
@@ -236,6 +234,7 @@ test('keeps an empty selector and shows one toast when the dam catalogue fails',
 }) => {
   const requests = await mockDamApi(page)
   await page.route('**/api/v1/dams', (route) => route.fulfill({ status: 503 }))
+  await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await page.goto('/')
 
   await expect(page.getByText('Something went wrong.', { exact: true })).toBeVisible()
@@ -254,18 +253,15 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
       page,
     }) => {
       await mockDamApi(page)
-      await page.addInitScript(
-        ({ locale, theme, selected }) => {
-          localStorage.setItem('bluegauge.locale', locale)
-          localStorage.setItem('bluegauge.theme', theme)
-          localStorage.setItem('bluegauge.damCodes', JSON.stringify(selected))
-          localStorage.setItem(
-            'bluegauge.historicalPeriod',
-            '{"id":"customPeriod","customPeriod":{"from":"2026-12-01","to":"2026-12-08"}}',
-          )
-        },
-        { locale, theme, selected: damCodes.slice(-4) },
-      )
+      await seedVersionedStorage(page, {
+        'bluegauge.locale': locale,
+        'bluegauge.theme': theme,
+        'bluegauge.damCodes': JSON.stringify(damCodes.slice(-4)),
+        'bluegauge.historicalPeriod': JSON.stringify({
+          id: 'customPeriod',
+          customPeriod: { from: '2026-12-01', to: '2026-12-08' },
+        }),
+      })
       await page.goto('/')
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       const tags = page.locator('.selected-dams').getByRole('listitem')

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 import { mockDamApi } from './fixtures/dams'
+import { applicationVersion, seedVersionedStorage } from './fixtures/storage'
 
 const languages = [
   { code: 'bg', name: 'Български', heading: 'Нива на язовирите и водни потоци' },
@@ -29,13 +30,10 @@ for (const viewport of sizes) {
         page,
       }) => {
         await page.setViewportSize(viewport)
-        await page.addInitScript(
-          ({ locale, theme }) => {
-            localStorage.setItem('bluegauge.locale', locale)
-            localStorage.setItem('bluegauge.theme', theme)
-          },
-          { locale: language.code, theme },
-        )
+        await seedVersionedStorage(page, {
+          'bluegauge.locale': language.code,
+          'bluegauge.theme': theme,
+        })
         await page.goto('/')
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
@@ -155,10 +153,34 @@ test('updates preferences live and restores both after reload', async ({ page })
   await expect(themeSwitch).not.toBeChecked()
 })
 
+for (const version of [null, '0.9.0']) {
+  test(`resets saved preferences when the storage version is ${version ?? 'missing'}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.addInitScript((storedVersion) => {
+      if (storedVersion !== null) localStorage.setItem('bluegauge.version', storedVersion)
+      localStorage.setItem('bluegauge.locale', 'en')
+      localStorage.setItem('bluegauge.theme', 'dark')
+      localStorage.setItem('bluegauge.damCodes', JSON.stringify(['ISKA']))
+      localStorage.setItem('bluegauge.historicalPeriod', JSON.stringify({ id: 'lastWeek' }))
+    }, version)
+    await page.goto('/')
+
+    await expect(languagePicker(page)).toHaveValue('Български')
+    await expect(page.getByRole('switch')).not.toBeChecked()
+    await expect(page.locator('.current-dam-card')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: 'Период', exact: true })).toHaveValue('Вчера')
+    expect(await page.evaluate(() => localStorage.getItem('bluegauge.version'))).toBe(
+      applicationVersion,
+    )
+  })
+}
+
 test('falls back from invalid preferences and follows the system theme', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('bluegauge.locale', 'fr')
-    localStorage.setItem('bluegauge.theme', 'sepia')
+  await seedVersionedStorage(page, {
+    'bluegauge.locale': 'fr',
+    'bluegauge.theme': 'sepia',
   })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
@@ -198,12 +220,13 @@ test('supports keyboard selection, dismissal, and theme switching', async ({ pag
 })
 
 test('shows a localized dismissible error when preferences cannot be saved', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((version) => {
+    localStorage.setItem('bluegauge.version', version)
     localStorage.setItem('bluegauge.locale', 'en')
     Storage.prototype.setItem = () => {
       throw new DOMException('Storage unavailable', 'QuotaExceededError')
     }
-  })
+  }, applicationVersion)
   await page.emulateMedia({ colorScheme: 'light' })
   await page.clock.install()
   await page.goto('/')

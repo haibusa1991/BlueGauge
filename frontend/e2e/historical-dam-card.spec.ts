@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 import { mockDamApi } from './fixtures/dams'
+import { seedVersionedStorage } from './fixtures/storage'
 
 const range = { from: '2026-12-01', to: '2026-12-03' }
 const today = '2026-12-15'
@@ -22,22 +23,16 @@ async function restoreHistory(
   locale: 'bg' | 'en' = 'en',
   theme: 'light' | 'dark' = 'light',
 ) {
-  await page.addInitScript(
-    ({ codes, locale, theme, range }) => {
-      localStorage.setItem('bluegauge.damCodes', JSON.stringify(codes))
-      localStorage.setItem('bluegauge.locale', locale)
-      localStorage.setItem('bluegauge.theme', theme)
-      localStorage.setItem(
-        'bluegauge.historicalPeriod',
-        JSON.stringify({
-          id: 'customPeriod',
-          customPeriod: range,
-          customDay: '2026-12-02',
-        }),
-      )
-    },
-    { codes, locale, theme, range },
-  )
+  await seedVersionedStorage(page, {
+    'bluegauge.damCodes': JSON.stringify(codes),
+    'bluegauge.locale': locale,
+    'bluegauge.theme': theme,
+    'bluegauge.historicalPeriod': JSON.stringify({
+      id: 'customPeriod',
+      customPeriod: range,
+      customDay: '2026-12-02',
+    }),
+  })
 }
 
 async function choosePeriod(page: Page, name: string) {
@@ -74,7 +69,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   page,
 }) => {
   const requests = await mockDamApi(page)
-  await restoreHistory(page, ['BATAK'])
+  await restoreHistory(page, ['BATA'])
   await observeCanvas(page)
   await page.goto('/')
 
@@ -87,8 +82,8 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await expect(canvas).toHaveAttribute('data-drawn-text', /Filling level/)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATAK', from: today, to: today },
-      { dam: 'BATAK', ...range },
+      { dam: 'BATA', from: today, to: today },
+      { dam: 'BATA', ...range },
     ]),
   )
   const swatch = legend.locator('.history-colour')
@@ -138,31 +133,33 @@ for (const outcome of ['empty', 'failure'] as const) {
   const scenario =
     outcome === 'failure' ? 'the history request fails' : 'selected dams have no history'
   test(`keeps current measurements visible when ${scenario}`, async ({ page }) => {
-    await restoreHistory(page, ['BATAK'])
+    await restoreHistory(page, ['BATA'])
     await mockDamApi(page, (route, query) => {
       if (query.get('from') === range.from) {
         if (outcome === 'failure') return route.fulfill({ status: 503 })
         return route.fulfill({
-          json: [
-            {
-              BATAK: {
-                currentLevel: 64.82,
-                currentInflow: 4.5,
-                currentOutflow: 6.75,
-                currentTrend: null,
-                historicalLevels: {},
-              },
+          json: {
+            BATA: {
+              currentLevel: 64.82,
+              currentInflow: 4500,
+              currentOutflow: 6750,
+              currentTrend: null,
+              currentVolume: 6482,
+              deadVolume: 0,
+              totalVolume: 10000,
+              historicalLevels: {},
             },
-            {
-              ISKAR: {
-                currentLevel: 78.45,
-                currentInflow: 12.35,
-                currentOutflow: 8.2,
-                currentTrend: 'INCREASING',
-                historicalLevels: { '2026-12-01': 78.15 },
-              },
+            ISKA: {
+              currentLevel: 78.45,
+              currentInflow: 12350,
+              currentOutflow: 8200,
+              currentTrend: 'UP',
+              currentVolume: 7845,
+              deadVolume: 0,
+              totalVolume: 10000,
+              historicalLevels: { '2026-12-01': 78.15 },
             },
-          ],
+          },
         })
       }
     })
@@ -181,17 +178,7 @@ for (const locale of ['en', 'bg'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`fits a four-dam chart in ${locale} and ${theme} mode`, async ({ page }) => {
       await mockDamApi(page)
-      await restoreHistory(
-        page,
-        [
-          'SRECHENSKA_BARA',
-          'HRISTO_SMIRNENSKI',
-          'ALEXANDAR_STAMBOLIYSKI',
-          'BOLYAM_BEGLIK_SHIROKA_POLYANA',
-        ],
-        locale,
-        theme,
-      )
+      await restoreHistory(page, ['SRBA', 'HRSM', 'ALST', 'GBSP'], locale, theme)
       await page.goto('/')
       const card = page.locator('.historical-dam-card')
       const canvas = card.locator('canvas')

@@ -2,7 +2,7 @@ import { computed, inject, onMounted, onScopeDispose, readonly, ref, shallowRef,
 import type { InjectionKey } from 'vue'
 
 import { getDamCodes, getDamData } from '@/services/dams'
-import type { DamMeasurement } from '@/services/dams'
+import type { DamDataResponse } from '@/services/dams'
 
 import { useCurrentDamData } from './useCurrentDamData'
 import type { createPeriodSelection } from './usePeriodSelection'
@@ -37,7 +37,7 @@ export function createDamSelection(
   const catalogue = ref<string[]>([])
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
-  const historicalMeasurements = shallowRef<Partial<Record<string, DamMeasurement>>>({})
+  const historicalMeasurements = shallowRef<DamDataResponse>({})
   const historicalLoading = ref(false)
   const catalogueRequest = new AbortController()
   const currentData = useCurrentDamData(selectedCodes)
