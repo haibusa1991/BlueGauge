@@ -2,25 +2,30 @@ import {
   iconArrowSmallDownRight,
   iconArrowSmallRight,
   iconArrowSmallUpRight,
+  iconTriangleWarning,
 } from '@sit-onyx/icons'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { OnyxIcon } from 'sit-onyx'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import type { DamMeasurement } from '@/services/dams'
+
 import CurrentDamCard, { type CurrentDamCardData } from '../CurrentDamCard.vue'
 
 const data: CurrentDamCardData = {
   name: 'Iskar',
-  observationDate: '15 December 2026',
   locale: 'en',
   loading: false,
 }
 
-const measurement = {
+const measurement: DamMeasurement = {
   currentLevel: 78.45,
-  currentInflow: 12.35,
+  currentInflow: 12350,
   currentOutflow: 0,
   currentTrend: null,
+  currentVolume: 7845,
+  deadVolume: 0,
+  totalVolume: 10000,
   historicalLevels: {},
 }
 
@@ -37,7 +42,6 @@ describe('CurrentDamCard', () => {
     const card = mount(CurrentDamCard, { props: { data: { ...data, measurement } } })
 
     expect(displayedValues(card)).toEqual({
-      'Observation date': '15 December 2026',
       Filling: '78.45%',
       'Average daily inflow': '12.35 m³/s',
       'Average daily outflow': '0.00 m³/s',
@@ -48,13 +52,11 @@ describe('CurrentDamCard', () => {
       ...data,
       locale: 'bg',
       name: 'Искър',
-      observationDate: '15 декември 2026 г.',
       measurement,
     }
     await card.setProps({ data: bulgarianData })
     expect(card.get('h2').text()).toBe('Искър')
     expect(displayedValues(card)).toEqual({
-      'Дата на наблюдение': '15 декември 2026 г.',
       Запълненост: '78,45%',
       'Среднодневен приток': '12,35 м³/с',
       'Среднодневен отток': '0,00 м³/с',
@@ -68,10 +70,11 @@ describe('CurrentDamCard', () => {
   })
 
   it.each([
-    ['INCREASING', 'Increasing', iconArrowSmallUpRight],
-    ['DECREASING', 'Decreasing', iconArrowSmallDownRight],
-    ['UNCHANGED', 'No change', iconArrowSmallRight],
-  ])('pairs %s with its label and decorative icon', (trend, label, icon) => {
+    ['UP', 'Increasing', iconArrowSmallUpRight],
+    ['DOWN', 'Decreasing', iconArrowSmallDownRight],
+    ['SIDE', 'No change', iconArrowSmallRight],
+    ['OVERFLOW', 'Overflow', iconTriangleWarning],
+  ] as const)('pairs %s with its label and decorative icon', (trend, label, icon) => {
     const card = mount(CurrentDamCard, {
       props: { data: { ...data, measurement: { ...measurement, currentTrend: trend } } },
     })
@@ -83,8 +86,9 @@ describe('CurrentDamCard', () => {
   })
 
   it.each([null, 'UNKNOWN', 'constructor'])('shows no icon for the trend %s', (trend) => {
+    const reading = { ...measurement, currentTrend: trend as DamMeasurement['currentTrend'] }
     const card = mount(CurrentDamCard, {
-      props: { data: { ...data, measurement: { ...measurement, currentTrend: trend } } },
+      props: { data: { ...data, measurement: reading } },
     })
 
     expect(displayedValues(card).Trend).toBe('Unavailable')
@@ -101,7 +105,6 @@ describe('CurrentDamCard', () => {
     await card.setProps({ data })
     expect(card.attributes('aria-busy')).toBe('false')
     expect(displayedValues(card)).toEqual({
-      'Observation date': '15 December 2026',
       Filling: 'Unavailable',
       'Average daily inflow': 'Unavailable',
       'Average daily outflow': 'Unavailable',

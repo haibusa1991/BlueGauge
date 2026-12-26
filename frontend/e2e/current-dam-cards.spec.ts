@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import packageJson from '../package.json' with { type: 'json' }
 import { damCodes, mockDamApi } from './fixtures/dams'
+import { seedVersionedStorage } from './fixtures/storage'
 
 const today = '2026-12-15'
 const yesterday = '2026-12-14'
@@ -27,19 +27,12 @@ async function restoreSelection(
   locale: 'bg' | 'en' = 'en',
   theme: 'light' | 'dark' = 'light',
 ) {
-  await page.addInitScript(
-    ({ codes, locale, theme, today, version }) => {
-      localStorage.setItem('bluegauge.version', version)
-      localStorage.setItem('bluegauge.damCodes', JSON.stringify(codes))
-      localStorage.setItem(
-        'bluegauge.historicalPeriod',
-        JSON.stringify({ id: 'today', customDay: today }),
-      )
-      localStorage.setItem('bluegauge.locale', locale)
-      localStorage.setItem('bluegauge.theme', theme)
-    },
-    { codes, locale, theme, today, version: packageJson.version },
-  )
+  await seedVersionedStorage(page, {
+    'bluegauge.damCodes': JSON.stringify(codes),
+    'bluegauge.historicalPeriod': JSON.stringify({ id: 'yesterday', customDay: today }),
+    'bluegauge.locale': locale,
+    'bluegauge.theme': theme,
+  })
 }
 
 test('restores today’s cards and keeps their data when the historical period changes', async ({
