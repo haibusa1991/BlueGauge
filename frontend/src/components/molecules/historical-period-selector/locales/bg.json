@@ -2,7 +2,7 @@
   "label": "Период",
   "listLabel": "Налични периоди",
   "dayLabel": "Дата",
-  "rangeLabel": "Диапазон от дати",
+  "rangeLabel": "Период",
   "periods": {
     "yesterday": "Вчера",
     "lastWeek": "Последните 7 дни",
