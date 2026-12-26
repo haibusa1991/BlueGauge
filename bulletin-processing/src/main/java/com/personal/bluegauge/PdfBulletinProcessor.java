@@ -32,6 +32,7 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
             "^\\s*(?:(?<number>\\d+)\\s+)?(?<basin>БД(?:ДР|ЧР|[ИЗ]БР?))(?:\\s+(?<data>.*))?$");
     private static final Pattern DAILY_DATA_UNAVAILABLE = Pattern.compile("(?U)\\bне\\b.*?\\bежедневна\\b");
     private static final Pattern DECIMAL_COLUMN = Pattern.compile("(?<!\\S)\\d+[,.]\\d+(?=\\s|$)");
+    private static final Pattern WRAPPED_BASIN_CODE = Pattern.compile("(?m)^\\h*БДИ\\h*\\r?\\n\\h*БР\\h*$");
     private static final Pattern WRAPPED_DECIMAL = Pattern.compile(
             "(?<!\\S)(\\d+[,.]\\d{2})\\h*\\R\\h*(\\d)\\h*\\R(?=\\h*\\d+[,.]\\d)");
 
@@ -61,8 +62,9 @@ public final class PdfBulletinProcessor implements BulletinProcessor {
 
     private List<Bulletin> parseReadings(LocalDate date, String text) {
         List<Bulletin> readings = new ArrayList<>();
+        String joinedBasins = WRAPPED_BASIN_CODE.matcher(text).replaceAll("БДИБР");
         // PDFBox can place the final digit of a decimal on its own line.
-        String[] lines = WRAPPED_DECIMAL.matcher(text).replaceAll("$1$2\n").lines().toArray(String[]::new);
+        String[] lines = WRAPPED_DECIMAL.matcher(joinedBasins).replaceAll("$1$2\n").lines().toArray(String[]::new);
 
         for (int index = 0; index < lines.length; index++) {
             Matcher row = DAM_ROW.matcher(lines[index]);

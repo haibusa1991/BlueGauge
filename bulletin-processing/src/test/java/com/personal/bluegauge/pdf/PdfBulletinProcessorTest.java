@@ -84,6 +84,18 @@ class PdfBulletinProcessorTest {
     }
 
     @Test
+    void recognizesRowsWithTheBasinCodeSplitAfterThreeLetters() throws IOException {
+        LocalDate date = LocalDate.of(2021, 8, 19);
+        List<Bulletin> readings = read(date);
+
+        assertEquals(54, readings.size());
+        assertReading(readings, new Bulletin(date, "Асеновец", 25_370_000, 58, 868, DOWN));
+        assertReading(readings, new Bulletin(date, "Белмекен-Чаира", 126_263_000, 2_882, 5_579, null));
+        assertReading(readings, new Bulletin(date, "Студен кладенец", 218_016_000, 44_454, 29_629, UP));
+        assertEquals(new Bulletin(date, "Розов кладенец", 18_348_000, null, null, DOWN), readings.getLast());
+    }
+
+    @Test
     void joinsMeasurementColumnsSpreadAcrossSeveralLines() throws IOException {
         LocalDate date = LocalDate.of(2020, 5, 19);
         List<Bulletin> readings = read(date);
