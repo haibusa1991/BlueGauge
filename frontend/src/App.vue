@@ -5,6 +5,7 @@ import { RouterView } from 'vue-router'
 
 import ApplicationFooter from '@/components/molecules/application-footer/ApplicationFooter.vue'
 import ApplicationTopBar from '@/components/molecules/application-top-bar/ApplicationTopBar.vue'
+import BackToTopButton from '@/components/molecules/back-to-top-button/BackToTopButton.vue'
 import { createDamSelection, damSelectionKey } from '@/composables/useDamSelection'
 import { useErrorToast } from '@/composables/useErrorToast'
 import { createPeriodSelection, periodSelectionKey } from '@/composables/usePeriodSelection'
@@ -36,17 +37,21 @@ provide(periodSelectionKey, periodSelection)
     <RouterView />
     <ApplicationFooter :locale="locale" />
   </OnyxAppLayout>
+  <BackToTopButton />
 </template>
 
 <style scoped>
 .app-layout {
   --app-content-max-width: 1600px;
   inline-size: 100%;
+  block-size: auto;
+  min-block-size: 100dvh;
 }
 
 .app-layout :deep(.onyx-app__page) {
   display: grid;
   grid-template-rows: 1fr auto;
+  overflow: visible;
 }
 
 .app-layout :deep(.onyx-page) {

@@ -14,10 +14,12 @@ if (onyxPlugin) {
 </script>
 
 <script lang="ts" setup>
-import { OnyxCard, OnyxHeadline, OnyxSkeleton } from 'sit-onyx'
+import { iconFullscreen, iconFullscreenExit } from '@sit-onyx/icons'
+import { OnyxCard, OnyxHeadline, OnyxIconButton, OnyxSkeleton } from 'sit-onyx'
 import { Line } from 'vue-chartjs'
-import { computed, useId } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 
+import { useElementFullscreen } from '@/composables/useElementFullscreen'
 import { useHistoricalDamPresentation } from '@/composables/useHistoricalDamPresentation'
 import type { HistoricalDamPresentation } from '@/composables/useHistoricalDamPresentation'
 
@@ -35,13 +37,42 @@ const messages = { bg, en }
 const labels = computed(() => messages[props.locale])
 const { singleDay, periodLabel, dayReadings, plottedDams, chartData, chartOptions } =
   useHistoricalDamPresentation(props, () => labels.value)
+const historyCard = useTemplateRef<InstanceType<typeof OnyxCard>>('historyCard')
+const fullscreenTarget = computed(() => {
+  const element: unknown = historyCard.value?.$el
+  return element instanceof HTMLElement ? element : null
+})
+const { canFullscreen, isFullscreen, toggleFullscreen } = useElementFullscreen(fullscreenTarget, {
+  lockLandscapeOnMobile: true,
+})
+const showFullscreenButton = computed(
+  () =>
+    isFullscreen.value ||
+    (canFullscreen.value && !props.loading && !singleDay.value && plottedDams.value.length > 0),
+)
 </script>
 
 <template>
-  <OnyxCard class="historical-dam-card" :aria-labelledby="titleId" :aria-busy="loading">
+  <OnyxCard
+    ref="historyCard"
+    class="historical-dam-card"
+    :aria-labelledby="titleId"
+    :aria-busy="loading"
+  >
     <header class="history-heading">
-      <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
-      <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
+      <div class="history-heading-text">
+        <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
+        <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
+      </div>
+      <OnyxIconButton
+        v-if="showFullscreenButton"
+        :icon="isFullscreen ? iconFullscreenExit : iconFullscreen"
+        :label="isFullscreen ? labels.exitFullscreen : labels.fullscreen"
+        type="button"
+        color="neutral"
+        density="compact"
+        @click="toggleFullscreen"
+      />
     </header>
 
     <OnyxSkeleton v-if="loading" class="history-skeleton" aria-hidden="true" />
@@ -83,7 +114,16 @@ const { singleDay, periodLabel, dayReadings, plottedDams, chartData, chartOption
 }
 
 .history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--onyx-spacing-xs) var(--onyx-spacing-md);
+}
+
+.history-heading-text {
   display: grid;
+  min-inline-size: 0;
   gap: var(--onyx-spacing-2xs);
 }
 
@@ -144,6 +184,19 @@ const { singleDay, periodLabel, dayReadings, plottedDams, chartData, chartOption
 .history-chart {
   position: relative;
   block-size: clamp(17rem, 42vw, 25rem);
+}
+
+.historical-dam-card:fullscreen {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+}
+
+.historical-dam-card:fullscreen .history-chart {
+  flex: 1 0 12rem;
+  min-block-size: 12rem;
+  block-size: auto;
 }
 
 .history-skeleton {

@@ -87,7 +87,7 @@ const historicalDams = computed(() =>
       <OnyxHeadline is="h1">{{ messages[locale].dams.waterFlowHeading }}</OnyxHeadline>
     </header>
 
-    <OnyxCard :aria-busy="catalogueStatus === 'loading'">
+    <OnyxCard class="selection-card" :aria-busy="catalogueStatus === 'loading'">
       <OnyxHeadline is="h2" class="selection-heading">
         {{ messages[locale].dams.selectionHeading }}
       </OnyxHeadline>
@@ -142,21 +142,61 @@ const historicalDams = computed(() =>
   text-align: center;
 }
 
+.selection-card {
+  container: dam-period-selection / inline-size;
+}
+
 .selection-controls {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-items: start;
+  flex-direction: column;
+  align-items: center;
   gap: var(--onyx-spacing-lg);
 }
 
 .selection-group {
   display: flex;
-  flex: 1 1 20rem;
   flex-direction: column;
+  inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: 30rem;
   gap: var(--onyx-card-gap);
+}
+
+@container dam-period-selection (min-width: 42rem) {
+  .selection-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 30rem));
+    justify-content: space-around;
+    align-items: start;
+    row-gap: 0;
+  }
+
+  .selection-group {
+    display: contents;
+  }
+
+  .selection-group > :deep(.selected-dams) {
+    grid-area: 1 / 1;
+    margin-block-end: var(--onyx-card-gap);
+  }
+
+  .selection-group > :deep(.dam-selector) {
+    grid-area: 2 / 1;
+  }
+
+  .selection-group > :deep(.period-selector) {
+    grid-area: 2 / 2;
+  }
+
+  .selection-group > :deep(.period-date-picker) {
+    grid-area: 3 / 2;
+    margin-block-start: var(--onyx-card-gap);
+  }
+
+  .dam-controls > [role='status'] {
+    grid-area: 3 / 1;
+    margin-block-start: var(--onyx-card-gap);
+  }
 }
 
 .current-dam-grid {

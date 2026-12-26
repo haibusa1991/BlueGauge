@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { iconFullscreen, iconFullscreenExit } from '@sit-onyx/icons'
 
 import { mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
@@ -119,6 +120,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await choosePeriod(page, 'Custom day')
   await expect(card.locator('.history-reading dd')).toHaveText('Unavailable')
   await expect(canvas).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Fullscreen', exact: true })).toHaveCount(0)
   await page.getByRole('switch').click()
   const picker = page.locator('.onyx-date-picker-v2')
   await picker.getByRole('button', { name: 'Toggle selection popover', exact: true }).click()
@@ -171,8 +173,109 @@ for (const outcome of ['empty', 'failure'] as const) {
       'No filling measurements available for this period.',
     )
     await expect(card.locator('canvas')).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Fullscreen', exact: true })).toHaveCount(0)
   })
 }
+
+test('switches fullscreen icons and restores the chart size on either exit path', async ({
+  page,
+}) => {
+  await mockDamApi(page)
+  await restoreHistory(page, ['BATA'])
+  await page.goto('/')
+
+  const card = page.locator('.historical-dam-card')
+  const canvas = card.locator('canvas')
+  const period = card.locator('.history-period')
+  const enter = card.getByRole('button', { name: 'Fullscreen', exact: true })
+  const exit = card.getByRole('button', { name: 'Exit fullscreen', exact: true })
+  const fullscreenCard = page.locator('.historical-dam-card:fullscreen')
+  const canvasHeight = () => canvas.evaluate((element) => element.clientHeight)
+  const [enterIcon, exitIcon] = await page.evaluate(
+    (icons) =>
+      icons.map((icon) => {
+        const element = document.createElement('span')
+        element.innerHTML = icon
+        return element.innerHTML
+      }),
+    [iconFullscreen, iconFullscreenExit],
+  )
+
+  await expect(canvas).toBeVisible()
+  await expect(enter).toHaveText('')
+  await expect(enter.locator('.onyx-icon')).toHaveJSProperty('innerHTML', enterIcon)
+  const inlineHeight = await canvasHeight()
+  const inlinePeriod = await period.innerText()
+
+  await enter.click()
+  await expect(fullscreenCard).toBeVisible()
+  await expect(exit).toHaveText('')
+  await expect(exit.locator('.onyx-icon')).toHaveJSProperty('innerHTML', exitIcon)
+  await expect(period).toHaveText(inlinePeriod)
+  await expect(card.locator('.history-legend')).toHaveText('Batak')
+  await expect.poll(canvasHeight).toBeGreaterThan(inlineHeight)
+
+  await exit.click()
+  await expect(fullscreenCard).toHaveCount(0)
+  await expect(enter.locator('.onyx-icon')).toHaveJSProperty('innerHTML', enterIcon)
+  await expect.poll(canvasHeight).toBe(inlineHeight)
+
+  await enter.click()
+  await expect(fullscreenCard).toBeVisible()
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(enter.locator('.onyx-icon')).toHaveJSProperty('innerHTML', enterIcon)
+  await expect.poll(canvasHeight).toBe(inlineHeight)
+})
+
+test('keeps the chart inline when fullscreen is unavailable', async ({ page }) => {
+  await mockDamApi(page)
+  await restoreHistory(page, ['BATA'])
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+  await page.goto('/')
+
+  const card = page.locator('.historical-dam-card')
+  await expect(card.locator('canvas')).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Fullscreen', exact: true })).toHaveCount(0)
+})
+
+test.describe('mobile fullscreen orientation', () => {
+  const { viewport, isMobile, hasTouch } = devices['Pixel 7']
+  test.use({ viewport, isMobile, hasTouch })
+
+  for (const outcome of ['allowed', 'denied'] as const) {
+    test(`keeps the fullscreen chart usable when the landscape request is ${outcome}`, async ({
+      page,
+    }) => {
+      await mockDamApi(page)
+      await restoreHistory(page, ['BATA'], 'bg', 'dark')
+      await page.addInitScript((lockOutcome) => {
+        Object.defineProperty(screen.orientation, 'lock', {
+          value: async (orientation: OrientationLockType) => {
+            document.fullscreenElement?.setAttribute('data-requested-orientation', orientation)
+            if (lockOutcome === 'denied') throw new DOMException('Orientation lock denied')
+          },
+        })
+      }, outcome)
+      const pageErrors: Error[] = []
+      page.on('pageerror', (error) => pageErrors.push(error))
+      await page.goto('/')
+
+      const card = page.locator('.historical-dam-card')
+      const enter = card.getByRole('button', { name: 'На цял екран', exact: true })
+      const exit = card.getByRole('button', { name: 'Изход от цял екран', exact: true })
+
+      await enter.tap()
+      await expect(page.locator('.historical-dam-card:fullscreen')).toBeVisible()
+      await expect(card).toHaveAttribute('data-requested-orientation', 'landscape')
+      await expect(card.locator('canvas')).toBeVisible()
+      await exit.tap()
+      await expect(enter).toBeVisible()
+      expect(pageErrors).toEqual([])
+    })
+  }
+})
 
 for (const locale of ['en', 'bg'] as const) {
   for (const theme of ['light', 'dark'] as const) {
