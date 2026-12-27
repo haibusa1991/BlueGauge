@@ -1,4 +1,4 @@
-package com.personal.bluegauge.core.parser;
+package com.personal.bluegauge.core.datainserter;
 
 import com.personal.bluegauge.base.Bulletin;
 import com.personal.bluegauge.base.BulletinProcessor;
@@ -6,9 +6,9 @@ import com.personal.bluegauge.external.MoewUriBuilder;
 import com.personal.bluegauge.external.MoewClient;
 import com.personal.bluegauge.persistence.entities.DailyDamData;
 import com.personal.bluegauge.persistence.repositories.DailyDamDataRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.convert.ConversionService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,12 +21,12 @@ import java.util.Optional;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class BulletinParser {
+public class BulletinDataInserter {
 	private final DailyDamDataRepository dailyDamDataRepository;
 	private final MoewClient moewClient;
 	private final MoewUriBuilder uriBuilder;
 	private final BulletinProcessor bulletinProcessor;
-	private final ConversionService conversionService;
+	private final BulletinToDailyDamDataConverter bulletinToDailyDamDataConverter;
 
 	@Scheduled(cron = "0 0 8-20 * * MON-FRI")
 	public void addTodayData(){
@@ -40,28 +40,22 @@ public class BulletinParser {
 
 		try {
 			URI todayUri = uriBuilder.buildUrl(todayDate);
-			String path = todayUri.getPath();
-			String filename = path.substring(path.lastIndexOf('/') + 1);
+			String filename = uriBuilder.getFilename(todayDate);
 
 			byte[] downloadedBulletin = moewClient.getBulletin(todayUri);
 			List<Bulletin> bulletins = bulletinProcessor.process(filename, new ByteArrayInputStream(downloadedBulletin));
 
-			List<DailyDamData> list = bulletins.stream()
-					.map(bulletin -> conversionService.convert(bulletin, DailyDamData.class))
+			List<DailyDamData> list = bulletins
+					.stream()
+					.map(bulletinToDailyDamDataConverter::convert)
 					.toList();
 
-			dailyDamDataRepository.saveAll(list);
+			dailyDamDataRepository.upsertAll(list);
 
-		} catch (Exception e) { //TODO separate 404 from processing exceptions
-			String message = e.getMessage();
-
-			if(message.contains("404")) {
-				log.debug("bulletin not available");
-			}
+		} catch (IllegalArgumentException e) {
+			log.error(e.getMessage());
+		} catch (FeignException.NotFound e) {
+			log.debug("bulletin not available");
 		}
-
-
-
-
 	}
 }

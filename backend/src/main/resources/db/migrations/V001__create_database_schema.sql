@@ -78,8 +78,5 @@ CREATE TABLE daily_dam_data
     UNIQUE (date, dam_code)
 );
 
-CREATE INDEX idx_daily_dam_data_date
-    ON daily_dam_data (date);
-
 CREATE INDEX idx_daily_dam_data_dam_code_date
     ON daily_dam_data (dam_code, date);

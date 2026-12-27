@@ -1,7 +1,10 @@
 package com.personal.bluegauge.persistence.repositories;
 
 import com.personal.bluegauge.persistence.entities.DailyDamData;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -45,6 +48,24 @@ public interface DailyDamDataRepository extends JpaRepository<DailyDamData, UUID
             @Param("damCodes") List<String> damCodes,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    @Modifying
+    @Query(value = """
+        INSERT INTO daily_dam_data (date, level, inflow, outflow, trend, dam_code)
+        VALUES (:#{#d.date}, :#{#d.level}, :#{#d.inflow}, :#{#d.outflow}, :#{#d.trend?.name()}, :#{#d.dam.code.name()})
+        ON CONFLICT (date, dam_code)
+        DO UPDATE SET
+            level   = EXCLUDED.level,
+            inflow  = EXCLUDED.inflow,
+            outflow = EXCLUDED.outflow,
+            trend   = EXCLUDED.trend
+        """, nativeQuery = true)
+    void upsert(@Param("d") DailyDamData data);
+
+    @Transactional
+    default void upsertAll(List<DailyDamData> data) {
+        data.forEach(this::upsert);
+    }
 
     interface LatestReading {
         String getDamCode();

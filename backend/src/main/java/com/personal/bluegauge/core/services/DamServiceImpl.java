@@ -27,8 +27,7 @@ public class DamServiceImpl implements DamService {
 
     @Override
     public List<String> getDamCodes() {
-        return damRepository
-                .findAllDamCodes();
+        return damRepository.findAllDamCodes();
     }
 
     @Override

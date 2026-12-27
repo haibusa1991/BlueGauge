@@ -24,11 +24,11 @@ public class Dam {
 	@Column(name = "dead_volume", nullable = false)
 	private Integer deadVolume;
 
-	@OneToMany(cascade = CascadeType.ALL)
-	@JoinColumn(name = "dam_code")
+	@OneToMany(mappedBy = "dam", cascade = CascadeType.ALL)
 	private List<DailyDamData> dailyDamsStatuses;
 
 	public boolean addDailyDamStatus(DailyDamData status) {
+		status.setDam(this);
 		return this.dailyDamsStatuses.add(status);
 	}
 }

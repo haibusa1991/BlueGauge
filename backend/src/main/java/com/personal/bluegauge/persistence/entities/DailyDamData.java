@@ -15,17 +15,27 @@ import java.util.UUID;
 @Table(name = "daily_dam_data")
 public class DailyDamData {
 
-    @Builder
     public DailyDamData(LocalDate date,
                         Integer level,
                         Integer inflow,
                         Integer outflow,
                         Trend trend) {
+        this(date, level, inflow, outflow, trend, null);
+    }
+
+    @Builder
+    private DailyDamData(LocalDate date,
+                         Integer level,
+                         Integer inflow,
+                         Integer outflow,
+                         Trend trend,
+                         Dam dam) {
         this.date = date;
         this.level = level;
         this.inflow = inflow;
         this.outflow = outflow;
-		this.trend = trend;
+        this.trend = trend;
+        this.dam = dam;
     }
 
     @Id
@@ -48,6 +58,11 @@ public class DailyDamData {
     @Enumerated(EnumType.STRING)
     private Trend trend;
 
-    @ManyToOne
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "dam_code", nullable = false)
     private Dam dam;
+
+    void setDam(Dam dam) {
+        this.dam = dam;
+    }
 }
