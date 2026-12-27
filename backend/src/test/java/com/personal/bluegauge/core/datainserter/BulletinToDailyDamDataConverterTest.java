@@ -58,7 +58,7 @@ class BulletinToDailyDamDataConverterTest {
     }
 
     @Test
-    void preservesZeroAndNullFlowAndDefaultsMissingTrend() {
+    void preservesZeroAndMissingFlowAndTrend() {
         Bulletin bulletin = new Bulletin(DATE, null, "ISKA", 0, 0, null, null);
 
         DailyDamData result = converter.convert(bulletin);
@@ -66,7 +66,7 @@ class BulletinToDailyDamDataConverterTest {
         assertThat(result.getLevel()).isZero();
         assertThat(result.getInflow()).isZero();
         assertThat(result.getOutflow()).isNull();
-        assertThat(result.getTrend()).isEqualTo(Trend.SIDE);
+        assertThat(result.getTrend()).isNull();
     }
 
     @ParameterizedTest

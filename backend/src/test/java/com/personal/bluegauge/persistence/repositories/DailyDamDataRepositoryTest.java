@@ -62,7 +62,7 @@ class DailyDamDataRepositoryTest {
     void insertsReplaysAndCorrectsAReadingWithoutChangingOtherKeys() {
         DailyDamData original = reading(DATE, iska, 100, 200, 300, Trend.UP);
         repository.upsertAll(List.of(original,
-                reading(OTHER_DATE, iska, 400, null, null, Trend.SIDE),
+                reading(OTHER_DATE, iska, 400, null, null, null),
                 reading(DATE, tich, 500, null, null, Trend.SIDE)));
 
         List<StoredReading> inserted = findReadings(DATE, DamCode.ISKA);
@@ -72,14 +72,15 @@ class DailyDamDataRepositoryTest {
         List<StoredReading> otherDate = findReadings(OTHER_DATE, DamCode.ISKA);
         List<StoredReading> otherDam = findReadings(DATE, DamCode.TICH);
         assertThat(otherDate).hasSize(1);
+        assertThat(otherDate.getFirst().trend()).isNull();
         assertThat(otherDam).hasSize(1);
 
         repository.upsertAll(List.of(original));
         assertThat(findReadings(DATE, DamCode.ISKA)).isEqualTo(inserted);
 
-        repository.upsertAll(List.of(reading(DATE, iska, 150, null, 0, Trend.DOWN)));
+        repository.upsertAll(List.of(reading(DATE, iska, 150, null, 0, null)));
         assertThat(findReadings(DATE, DamCode.ISKA))
-                .containsExactly(new StoredReading(id, 150, null, 0, Trend.DOWN));
+                .containsExactly(new StoredReading(id, 150, null, 0, null));
         assertThat(findReadings(OTHER_DATE, DamCode.ISKA)).isEqualTo(otherDate);
         assertThat(findReadings(DATE, DamCode.TICH)).isEqualTo(otherDam);
     }
@@ -137,9 +138,12 @@ class DailyDamDataRepositoryTest {
     private List<StoredReading> findReadings(LocalDate date, DamCode damCode) {
         return jdbcTemplate.query("""
                 SELECT id, level, inflow, outflow, trend FROM daily_dam_data WHERE date = ? AND dam_code = ?
-                """, (row, index) -> new StoredReading(
-                row.getObject("id", UUID.class), row.getInt("level"), row.getObject("inflow", Integer.class),
-                row.getObject("outflow", Integer.class), Trend.valueOf(row.getString("trend"))), date, damCode.name());
+                """, (row, index) -> {
+            String trend = row.getString("trend");
+            return new StoredReading(row.getObject("id", UUID.class), row.getInt("level"),
+                    row.getObject("inflow", Integer.class), row.getObject("outflow", Integer.class),
+                    trend == null ? null : Trend.valueOf(trend));
+        }, date, damCode.name());
     }
 
     private record StoredReading(UUID id, int level, Integer inflow, Integer outflow, Trend trend) {

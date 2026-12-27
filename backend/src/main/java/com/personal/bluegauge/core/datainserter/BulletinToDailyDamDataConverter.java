@@ -38,7 +38,7 @@ public class BulletinToDailyDamDataConverter {
                 .ofNullable(bulletin.trend())
                 .map(Enum::name)
                 .map(Trend::valueOf)
-                .orElse(Trend.SIDE);
+                .orElse(null);
 
         return DailyDamData.builder()
                 .dam(dam)
