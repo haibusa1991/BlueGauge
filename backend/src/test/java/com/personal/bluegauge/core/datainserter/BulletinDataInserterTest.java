@@ -102,19 +102,20 @@ class BulletinDataInserterTest {
     }
 
     @Test
-    void skipsMissingVolumeAndSavesReportedZero() {
+    void submitsAllConvertedReadingsToTheRepository() {
         Bulletin missing = new Bulletin(TODAY, null, "ISKA", null, 2_000, null, Bulletin.Trend.UP);
         Bulletin zero = new Bulletin(TODAY, null, "TICH", 0, null, null, null);
+        DailyDamData convertedMissing = DailyDamData.builder().date(TODAY).inflow(2_000).build();
         DailyDamData convertedZero = DailyDamData.builder().date(TODAY).level(0).build();
         when(client.getBulletin(uriBuilder.buildUrl(TODAY))).thenReturn(DOCUMENT);
         when(processor.process(eq(uriBuilder.getFilename(TODAY)), any(InputStream.class)))
                 .thenReturn(List.of(missing, zero));
+        when(converter.convert(missing)).thenReturn(convertedMissing);
         when(converter.convert(zero)).thenReturn(convertedZero);
 
         inserter.addTodayData();
 
-        verify(converter, never()).convert(missing);
-        verify(repository).upsertAll(List.of(convertedZero));
+        verify(repository).upsertAll(List.of(convertedMissing, convertedZero));
     }
 
     @Test

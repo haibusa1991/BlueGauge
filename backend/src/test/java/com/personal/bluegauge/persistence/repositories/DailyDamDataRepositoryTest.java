@@ -9,12 +9,15 @@ import com.personal.bluegauge.persistence.enumeration.Trend;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -81,14 +84,17 @@ class DailyDamDataRepositoryTest {
         assertThat(findReadings(DATE, DamCode.TICH)).isEqualTo(otherDam);
     }
 
-    @Test
-    void rollsBackTheBatchWhenALaterReadingViolatesAConstraint() {
+    @ParameterizedTest
+    @CsvSource(value = {"NULL, 23502", "-1, 23514"}, nullValues = "NULL")
+    void rollsBackTheBatchWhenALaterReadingHasAnInvalidLevel(Integer invalidLevel, String sqlState) {
         DailyDamData valid = reading(DATE, iska, 100, null, null, Trend.UP);
-        DailyDamData invalid = reading(DATE, tich, -1, null, null, Trend.DOWN);
+        DailyDamData invalid = reading(DATE, tich, invalidLevel, null, null, Trend.DOWN);
 
         assertThatThrownBy(() -> repository.upsertAll(List.of(valid, invalid)))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("level_not_negative");
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class,
+                        cause -> assertThat(cause.getSQLState()).isEqualTo(sqlState));
 
         assertThat(findReadings(DATE, DamCode.ISKA)).isEmpty();
         assertThat(findReadings(DATE, DamCode.TICH)).isEmpty();
@@ -123,7 +129,7 @@ class DailyDamDataRepositoryTest {
                 new StoredReading(stored.id(), 150, null, 0, Trend.DOWN));
     }
 
-    private DailyDamData reading(LocalDate date, Dam dam, int level, Integer inflow, Integer outflow, Trend trend) {
+    private DailyDamData reading(LocalDate date, Dam dam, Integer level, Integer inflow, Integer outflow, Trend trend) {
         return DailyDamData.builder().date(date).dam(dam).level(level)
                 .inflow(inflow).outflow(outflow).trend(trend).build();
     }
