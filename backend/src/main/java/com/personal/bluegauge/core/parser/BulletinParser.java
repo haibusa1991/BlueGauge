@@ -2,7 +2,7 @@ package com.personal.bluegauge.core.parser;
 
 import com.personal.bluegauge.base.Bulletin;
 import com.personal.bluegauge.base.BulletinProcessor;
-import com.personal.bluegauge.external.MoewBulletinUrlBuilder;
+import com.personal.bluegauge.external.MoewUriBuilder;
 import com.personal.bluegauge.external.MoewClient;
 import com.personal.bluegauge.persistence.entities.DailyDamData;
 import com.personal.bluegauge.persistence.repositories.DailyDamDataRepository;
@@ -12,7 +12,8 @@ import org.springframework.core.convert.ConversionService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.io.FileInputStream;
+import java.io.ByteArrayInputStream;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,7 @@ import java.util.Optional;
 public class BulletinParser {
 	private final DailyDamDataRepository dailyDamDataRepository;
 	private final MoewClient moewClient;
-	private final MoewBulletinUrlBuilder urlBuilder;
+	private final MoewUriBuilder uriBuilder;
 	private final BulletinProcessor bulletinProcessor;
 	private final ConversionService conversionService;
 
@@ -37,13 +38,13 @@ public class BulletinParser {
 			return;
 		}
 
-		String todayUrl = urlBuilder.buildUrl(todayDate);
-
-		FileInputStream downloadedBulletin;
-
 		try {
-			downloadedBulletin = moewClient.getBulletin(todayUrl);
-			List<Bulletin> bulletins = bulletinProcessor.process("TODO", downloadedBulletin);
+			URI todayUri = uriBuilder.buildUrl(todayDate);
+			String path = todayUri.getPath();
+			String filename = path.substring(path.lastIndexOf('/') + 1);
+
+			byte[] downloadedBulletin = moewClient.getBulletin(todayUri);
+			List<Bulletin> bulletins = bulletinProcessor.process(filename, new ByteArrayInputStream(downloadedBulletin));
 
 			List<DailyDamData> list = bulletins.stream()
 					.map(bulletin -> conversionService.convert(bulletin, DailyDamData.class))
@@ -55,7 +56,7 @@ public class BulletinParser {
 			String message = e.getMessage();
 
 			if(message.contains("404")) {
-				log.debug("bulletin not available yet");
+				log.debug("bulletin not available");
 			}
 		}
 

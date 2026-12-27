@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan(basePackages = "com.personal.bluegauge.persistence.entities")
 public class BlueGaugeApplication {
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         SpringApplication.run(BlueGaugeApplication.class, args);
     }
 
