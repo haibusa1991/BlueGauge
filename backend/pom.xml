@@ -10,11 +10,13 @@
     </parent>
     <groupId>com.personal</groupId>
     <artifactId>bluegauge</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <properties>
         <java.version>25</java.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <pdfbox.version>3.0.6</pdfbox.version>
+        <spring-doc.version>3.2.1</spring-doc.version>
+        <bulletin-processing.version>1.0.0</bulletin-processing.version>
     </properties>
 
     <dependencies>
@@ -49,7 +51,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.1</version>
+            <version>${spring-doc.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
@@ -105,7 +107,7 @@
         <dependency>
             <groupId>com.personal</groupId>
             <artifactId>bluegauge-bulletin-processing</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>${bulletin-processing.version}</version>
             <scope>compile</scope>
         </dependency>
     </dependencies>
