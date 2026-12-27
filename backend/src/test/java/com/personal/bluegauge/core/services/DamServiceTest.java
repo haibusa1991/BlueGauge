@@ -1,11 +1,13 @@
 package com.personal.bluegauge.core.services;
 
 import com.personal.bluegauge.application.BlueGaugeApplication;
+import com.personal.bluegauge.core.datainserter.BulletinDataInserter;
 import org.assertj.core.util.DoubleComparator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -24,6 +26,9 @@ class DamServiceTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private BulletinDataInserter bulletinDataInserter;
 
     @Test
     void returnsMostRecentReadingDate() {
