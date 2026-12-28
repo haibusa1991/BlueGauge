@@ -14,7 +14,6 @@
     <properties>
         <java.version>25</java.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
-        <pdfbox.version>3.0.6</pdfbox.version>
         <spring-doc.version>3.2.1</spring-doc.version>
         <bulletin-processing.version>1.0.0</bulletin-processing.version>
     </properties>
@@ -100,11 +99,6 @@
         </dependency>
 
         <dependency>
-            <groupId>org.apache.pdfbox</groupId>
-            <artifactId>pdfbox</artifactId>
-            <version>${pdfbox.version}</version>
-        </dependency>
-        <dependency>
             <groupId>com.personal</groupId>
             <artifactId>bluegauge-bulletin-processing</artifactId>
             <version>${bulletin-processing.version}</version>
@@ -129,6 +123,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.personal.bluegauge.application.BlueGaugeApplication</mainClass>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -1,0 +1,40 @@
+upstream bluegauge_backend {
+    zone bluegauge_backend 64k;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
+    server ${BLUEGAUGE_BACKEND_ADDRESS} resolve;
+}
+
+server {
+    listen 8080;
+    root /app;
+    server_tokens off;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+
+    location /api/v1/ {
+        proxy_set_header Host ${BLUEGAUGE_BACKEND_ADDRESS};
+        proxy_pass http://bluegauge_backend/api/v1/;
+    }
+
+    location = /api {
+        return 404;
+    }
+
+    location /api/ {
+        return 404;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+    }
+
+    location = /index.html {
+        expires -1;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
