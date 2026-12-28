@@ -36,12 +36,15 @@ export function useDamPresentation(
 
   const options = computed(() => {
     const selected = new Set(selectedCodes.value)
+    const language = locale.value
 
-    return catalogue.value.map((code) => ({
-      value: code,
-      label: names[locale.value][code] ?? code,
-      disabled: !selected.has(code) && selected.size >= maxSelectedDams,
-    }))
+    return catalogue.value
+      .map((code) => ({
+        value: code,
+        label: names[language][code] ?? code,
+        disabled: !selected.has(code) && selected.size >= maxSelectedDams,
+      }))
+      .sort((first, second) => first.label.localeCompare(second.label, language))
   })
 
   return { colours, options }
