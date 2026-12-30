@@ -194,7 +194,8 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   await dam.press('Escape')
   await expect
     .poll(historicalRequests)
-    .toEqual([{ dam: 'ISKA', from: '2026-12-08', to: '2026-12-14' }])
+    .toEqual([{ dam: 'ISKA', from: '2026-12-08', to: today }])
+  await expect(page.locator('.historical-dam-card canvas')).toBeVisible()
 
   await chooseOption(page, period, 'Custom day')
   await toggleCalendar.click()

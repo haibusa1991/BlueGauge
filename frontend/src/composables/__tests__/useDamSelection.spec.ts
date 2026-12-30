@@ -253,7 +253,7 @@ describe('dam and period state', () => {
     expect(measurementRequests().map(({ query }) => query)).toEqual([
       { dam: 'ISKAR', from: today, to: today },
       { dam: 'ISKAR', from: yesterday, to: yesterday },
-      { dam: 'ISKAR', from: '2026-12-08', to: '2026-12-14' },
+      { dam: 'ISKAR', from: '2026-12-08', to: today },
       { dam: 'ISKAR', from: '2026-11-01', to: '2026-11-30' },
     ])
     expect(measurementRequests()[2]?.signal?.aborted).toBe(true)
