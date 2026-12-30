@@ -1,7 +1,8 @@
 import type { DateRange } from 'sit-onyx'
-import { computed, inject, readonly, ref, shallowRef } from 'vue'
-import type { InjectionKey } from 'vue'
+import { computed, readonly, ref, shallowRef } from 'vue'
 
+import { preferenceStorageKeys } from './useCookieConsent'
+import type { PreferenceStorage } from './useCookieConsent'
 import {
   formatPickerDate,
   getSofiaToday,
@@ -12,7 +13,7 @@ import {
 import type { PeriodId } from './periodDates'
 import type { DamDateRange } from '@/services/dams'
 
-const storageKey = 'bluegauge.historicalPeriod'
+const storageKey = preferenceStorageKeys.period
 const defaultPeriod = 'yesterday'
 
 function isPeriodId(value: unknown): value is PeriodId {
@@ -29,9 +30,9 @@ function resolveCustomDates(start: Date | undefined, end: Date | undefined, toda
   if (from <= to && to <= today) return { from, to }
 }
 
-function readStoredPeriod(today: string) {
+function readStoredPeriod(storage: PreferenceStorage, today: string) {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null')
+    const saved: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null')
     if (!saved || typeof saved !== 'object' || !('id' in saved)) return
 
     const id = saved.id === 'today' ? defaultPeriod : saved.id
@@ -56,7 +57,7 @@ function readStoredPeriod(today: string) {
   }
 }
 
-export function createPeriodSelection() {
+export function createPeriodSelection(storage: PreferenceStorage) {
   const id = ref<PeriodId>(defaultPeriod)
   const today = ref(getSofiaToday())
   const customDay = shallowRef<Date>()
@@ -83,7 +84,7 @@ export function createPeriodSelection() {
 
   function restore() {
     refreshToday()
-    const saved = readStoredPeriod(today.value)
+    const saved = readStoredPeriod(storage, today.value)
     if (!saved) return false
 
     id.value = saved.id
@@ -116,7 +117,7 @@ export function createPeriodSelection() {
   }
 
   function persist() {
-    window.localStorage.setItem(
+    storage.setItem(
       storageKey,
       JSON.stringify({
         id: id.value,
@@ -139,18 +140,4 @@ export function createPeriodSelection() {
     setCustomDay,
     setCustomRange,
   }
-}
-
-export const periodSelectionKey: InjectionKey<ReturnType<typeof createPeriodSelection>> = Symbol(
-  'BlueGauge period selection',
-)
-
-export function usePeriodSelection() {
-  const selection = inject(periodSelectionKey)
-
-  if (!selection) {
-    throw new Error('BlueGauge period selection has not been provided.')
-  }
-
-  return selection
 }
