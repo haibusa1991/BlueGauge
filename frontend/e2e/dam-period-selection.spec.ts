@@ -192,9 +192,8 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
 
   await chooseOption(page, dam, 'Iskar')
   await dam.press('Escape')
-  await expect
-    .poll(historicalRequests)
-    .toEqual([{ dam: 'ISKA', from: '2026-12-08', to: '2026-12-14' }])
+  await expect.poll(historicalRequests).toEqual([{ dam: 'ISKA', from: '2026-12-08', to: today }])
+  await expect(page.locator('.historical-dam-card canvas')).toBeVisible()
 
   await chooseOption(page, period, 'Custom day')
   await toggleCalendar.click()
@@ -293,6 +292,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
           .getByRole('combobox', { name: damLabel, exact: true })
           .boundingBox())!
         const period = (await page
+          .locator('.period-selector')
           .getByRole('combobox', { name: periodLabel, exact: true })
           .boundingBox())!
         if (width === 375) {

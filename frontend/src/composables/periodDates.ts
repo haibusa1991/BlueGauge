@@ -79,7 +79,7 @@ export function resolvePreset(id: PresetId, today: string): DamDateRange {
       return { from: yesterday, to: yesterday }
     }
     case 'lastWeek':
-      return { from: daysBefore(date, 7), to: daysBefore(date, 1) }
+      return { from: daysBefore(date, 7), to: today }
     case 'lastMonth':
       return {
         from: formatUtcDate(new Date(Date.UTC(year, month - 1, 1))),
