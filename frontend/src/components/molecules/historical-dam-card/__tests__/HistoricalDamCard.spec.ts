@@ -86,7 +86,7 @@ describe('HistoricalDamCard', () => {
         { ...dams[1], name: 'Батак' },
       ],
     })
-    expect(card.get('h2').text()).toBe('Нива на запълване за периода')
+    expect(card.get('h2').text()).toBe('Нива за периода')
     expect(card.get('.history-period').text()).toMatch(/декември 2026/)
     expect(chart.props('data').datasets.map(({ label, data }) => ({ label, data }))).toEqual([
       { label: 'Искър', data: [78.15, null, 78.35] },
@@ -95,7 +95,7 @@ describe('HistoricalDamCard', () => {
     expect(chart.props('options')).toMatchObject({
       scales: {
         x: { title: { text: 'Дата на измерване' } },
-        y: { title: { text: 'Ниво на запълване' } },
+        y: { title: { text: 'Ниво' } },
       },
     })
   })

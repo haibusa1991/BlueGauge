@@ -4,7 +4,7 @@ import { damCodes, mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
 const updateRoute = '**/api/v1/dams/last-update'
-const credit = 'данните са предоставени от НИМХ'
+const credit = 'Данните са предоставени от НИМХ'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
 test.beforeEach(async ({ page }) => {
@@ -36,12 +36,12 @@ test('fetches once and translates the calendar date and GitHub link without relo
   }
 
   await expect(footer.locator('time')).toHaveAttribute('datetime', '2026-12-03')
-  await expect(footer).toContainText('последно обновяване на данните: 3 декември 2026 г.')
+  await expect(footer).toContainText('Последни данни: 3 декември 2026 г.')
 
   await page.locator('.language-selector').getByRole('combobox').click()
   await page.getByRole('option', { name: 'English', exact: true }).click()
-  await expect(footer.getByText('data provided by nimh', { exact: true })).toBeVisible()
-  await expect(footer).toContainText('last data update: 3 December 2026')
+  await expect(footer.getByText('Data provided by NIMH', { exact: true })).toBeVisible()
+  await expect(footer).toContainText('Last data update: 3 December 2026')
   await expect(link).toHaveAccessibleName('BlueGauge on GitHub')
   await page.getByRole('switch').click()
   await expect(page.getByRole('switch')).toBeChecked()

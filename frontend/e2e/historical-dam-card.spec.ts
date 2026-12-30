@@ -109,7 +109,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
 
   await page.locator('.language-selector').getByRole('combobox').click()
   await page.getByRole('option', { name: 'Български', exact: true }).click()
-  await expect(card.getByRole('heading')).toHaveText('Нива на запълване за периода')
+  await expect(card.getByRole('heading')).toHaveText('Нива за периода')
   await expect(legend).toHaveText('Батак')
   await hoverLastPoint()
   await expect(canvas).toHaveAttribute('data-drawn-text', /3 декември 2026 г\.\nБатак\n0,00%/)
