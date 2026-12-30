@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
+import { openDashboard } from './fixtures/consent'
 import { damCodes, mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -28,7 +29,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   const requests = await mockDamApi(page)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await page.setViewportSize({ width: 768, height: 900 })
-  await page.goto('/')
+  await openDashboard(page)
   const select = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
   const tags = page.locator('.selected-dams').getByRole('listitem')
@@ -134,7 +135,7 @@ test('shows both skeletons and restores the dam with separate current and histor
   })
 
   try {
-    await page.goto('/')
+    await openDashboard(page)
     await expect(
       page.locator('.selection-controls .onyx-form-element-v2__content-skeleton'),
     ).toHaveCount(2)
@@ -162,7 +163,7 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
   const requests = await mockDamApi(page)
   const historicalRequests = () => requests.filter(({ from, to }) => from !== today || to !== today)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
-  await page.goto('/')
+  await openDashboard(page)
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
   const picker = page.locator('.onyx-date-picker-v2')
@@ -249,7 +250,7 @@ test('keeps an empty selector and shows one toast when the dam catalogue fails',
   const requests = await mockDamApi(page)
   await page.route('**/api/v1/dams', (route) => route.fulfill({ status: 503 }))
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
-  await page.goto('/')
+  await openDashboard(page)
 
   await expect(page.getByText('Something went wrong.', { exact: true })).toBeVisible()
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
@@ -276,7 +277,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
           customPeriod: { from: '2026-12-01', to: '2026-12-08' },
         }),
       })
-      await page.goto('/')
+      await openDashboard(page)
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       const tags = page.locator('.selected-dams').getByRole('listitem')
       await expect(tags).toHaveCount(4)

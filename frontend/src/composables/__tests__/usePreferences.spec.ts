@@ -21,7 +21,8 @@ function stubSystemTheme(matches: boolean) {
 
 function setup() {
   const showError = vi.fn<(message: string) => void>()
-  const preferences = createPreferences(showError)
+  const preferences = createPreferences(localStorage, showError)
+  preferences.restore()
   cleanups.push(preferences.dispose)
   return { preferences, showError }
 }
