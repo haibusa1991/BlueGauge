@@ -13,6 +13,12 @@ const locale = navigator.language.toLowerCase().split('-')[0] === 'bg' ? 'bg' : 
 
 const messages = { bg, en }
 
+try {
+  isOpen.value = storage.getItem(consentStorageKey) !== 'true'
+} catch {
+  // An unreadable consent record leaves the modal open.
+}
+
 function agree() {
   try {
     storage.setItem(consentStorageKey, 'true')
