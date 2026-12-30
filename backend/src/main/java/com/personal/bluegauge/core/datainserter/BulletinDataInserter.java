@@ -9,7 +9,6 @@ import com.personal.bluegauge.persistence.repositories.DailyDamDataRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
@@ -19,6 +18,7 @@ import org.springframework.stereotype.Component;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,61 +28,58 @@ import java.util.stream.IntStream;
 @Component
 @RequiredArgsConstructor
 public class BulletinDataInserter {
-	private static final String JOB_CONTEXT = "bulletinDataInserterJob";
-
+	private final String TIMEZONE = "Europe/Sofia";
 	private final DailyDamDataRepository dailyDamDataRepository;
 	private final MoewClient moewClient;
 	private final MoewUriBuilder uriBuilder;
 	private final BulletinProcessor bulletinProcessor;
 	private final BulletinToDailyDamDataConverter bulletinToDailyDamDataConverter;
 
-	@Scheduled(cron = "0 0 8-20 * * MON-FRI")
-	public void addTodayData(){
-		String job = "[addTodayData jobId=" + UUID.randomUUID() + "]";
-		try (var ignored = MDC.putCloseable(JOB_CONTEXT, job)) {
-			log.debug("{} Checking for today's bulletin", job);
+	@Scheduled(cron = "0 0 8-20 * * MON-FRI", zone = TIMEZONE)
+	public void addTodayData() {
+		String jobId = UUID.randomUUID().toString();
 
-			LocalDate todayDate = LocalDate.now();
-			Optional<LocalDate> lastUpdated = dailyDamDataRepository.findLastUpdated();
+		log.debug("{}: Started adding today's bulletin data", jobId);
 
-			if(lastUpdated.isPresent() && lastUpdated.get().equals(todayDate)) {
-				log.debug("{} Today's bulletin data is already present", job);
-				return;
-			}
+		LocalDate todayDate = LocalDate.now(ZoneId.of(TIMEZONE));
+		Optional<LocalDate> lastUpdated = dailyDamDataRepository.findLastUpdated();
 
-			upsertData(todayDate);
+		if (lastUpdated.isPresent() && lastUpdated.get().equals(todayDate)) {
+			log.debug("{}: Today's bulletin data is already present. Finished adding today's bulletin data", jobId);
+			return;
 		}
+
+		upsertData(todayDate, jobId);
+
+		log.debug("{}: Finished adding today's bulletin data", jobId);
 	}
 
 	@Async
-	@Scheduled(cron = "0 0 23 * * SUN")
+	@Scheduled(cron = "0 0 23 * * SUN", zone = TIMEZONE)
 	@EventListener(ApplicationReadyEvent.class)
 	public void reconcileLastWeek() {
-		String job = "[reconcileLastWeek jobId=" + UUID.randomUUID() + "]";
-		try (var ignored = MDC.putCloseable(JOB_CONTEXT, job)) {
-			log.debug("{} Data reconcile has started", job);
+		String jobId = UUID.randomUUID().toString();
 
-			LocalDate todayDate = LocalDate.now();
+		log.debug("{}: Data reconcile has started", jobId);
 
-			IntStream.range(0, 7)
-					.mapToObj(todayDate::minusDays)
-					.forEach(this::upsertData);
+		LocalDate todayDate = LocalDate.now();
 
-			log.debug("{} Data reconcile has finished", job);
-		}
+		IntStream.range(0, 7)
+				.mapToObj(todayDate::minusDays)
+				.forEach(date -> upsertData(date, jobId));
+
+		log.debug("{}: Data reconcile has finished", jobId);
 	}
 
-	private void upsertData(LocalDate date) {
-		String job = MDC.get(JOB_CONTEXT);
-		log.debug("{} Upserting data for {}", job, date);
+	private void upsertData(LocalDate date, String jobId) {
 		try {
 			URI todayUri = uriBuilder.buildUrl(date);
 			String filename = uriBuilder.getFilename(date);
 
-			log.debug("{} Downloading bulletin for {}", job, date);
+			log.debug("{}: Downloading bulletin for {}", jobId, date);
 			byte[] downloadedBulletin = moewClient.getBulletin(todayUri);
 
-			log.debug("{} Converting bulletin for {}", job, date);
+			log.debug("{}: Converting bulletin for {}", jobId, date);
 			List<Bulletin> bulletins = bulletinProcessor.process(filename, new ByteArrayInputStream(downloadedBulletin));
 
 			List<DailyDamData> list = bulletins
@@ -90,14 +87,15 @@ public class BulletinDataInserter {
 					.map(bulletinToDailyDamDataConverter::convert)
 					.toList();
 
-			log.debug("{} Persisting bulletin data for {}", job, date);
+			log.debug("{}: Persisting bulletin data for {}", jobId, date);
 			dailyDamDataRepository.upsertAll(list);
-			log.debug("{} Data for {} persisted successfully", job, date);
+
+			log.debug("{}: Data for {} persisted successfully", jobId, date);
 
 		} catch (FeignException.NotFound e) {
-			log.debug("{} Bulletin for {} is not available", job, date);
+			log.debug("{}: Bulletin for {} is not available", jobId, date);
 		} catch (Exception e) {
-			log.error("{} Failed to upsert data for {}: {}", job, date, e.getMessage());
+			log.error("{}: Failed to upsert data for {}: {}", jobId, date, e.getMessage());
 		}
 	}
 }
