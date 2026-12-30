@@ -57,8 +57,8 @@ function setup() {
   mount(
     defineComponent({
       setup() {
-        period = createPeriodSelection()
-        dams = createDamSelection(period, showError)
+        period = createPeriodSelection(localStorage)
+        dams = createDamSelection(period, localStorage, showError)
         return () => null
       },
     }),

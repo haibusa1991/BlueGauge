@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { openDashboard } from './fixtures/consent'
 import { damCodes, mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -25,7 +26,7 @@ test('fetches once and translates the calendar date and GitHub link without relo
   const footer = page.getByRole('contentinfo')
   const link = footer.getByRole('link')
   try {
-    await page.goto('/')
+    await openDashboard(page)
     await expect.poll(() => requests).toEqual(['GET'])
     await expect(footer).toHaveText(credit)
     await expect(link).toHaveAccessibleName('BlueGauge в GitHub')
@@ -54,7 +55,7 @@ for (const status of [201, 204, 404, 500]) {
       route.fulfill(status === 204 ? { status } : { status, json: '2026-12-03' }),
     )
     const updateResponse = page.waitForResponse(updateRoute)
-    await page.goto('/')
+    await openDashboard(page)
     const response = await updateResponse
     await response.finished()
 
@@ -66,7 +67,7 @@ for (const status of [201, 204, 404, 500]) {
 }
 
 test('matches the header background and divider when switching themes', async ({ page }) => {
-  await page.goto('/')
+  await openDashboard(page)
   const footer = page.getByRole('contentinfo')
   const header = page.locator('.application-top-bar')
   for (const theme of ['light', 'dark']) {
@@ -87,7 +88,7 @@ for (const width of [375, 1440, 3440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
+    await openDashboard(page)
     const footer = page.getByRole('contentinfo')
     await expect(footer.locator('time')).toBeVisible()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -128,7 +129,7 @@ test('scrolls the header away and reveals the footer after the historical chart'
     'bluegauge.damCodes': JSON.stringify(damCodes.slice(0, 4)),
     'bluegauge.historicalPeriod': JSON.stringify({ id: 'lastWeek' }),
   })
-  await page.goto('/')
+  await openDashboard(page)
   const card = page.locator('.historical-dam-card')
   await expect(card.locator('canvas')).toBeVisible()
   const header = page.locator('.application-top-bar')
@@ -148,7 +149,7 @@ test('scrolls the header away and reveals the footer after the historical chart'
 
 test('keeps the repository link keyboard accessible during a catalogue error', async ({ page }) => {
   await page.route('**/api/v1/dams', (route) => route.fulfill({ status: 503 }))
-  await page.goto('/')
+  await openDashboard(page)
   await expect(page.locator('.onyx-toast-message')).toBeVisible()
   const footer = page.getByRole('contentinfo')
   await expect(footer.locator('time')).toBeVisible()
