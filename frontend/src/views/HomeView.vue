@@ -9,9 +9,11 @@ import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-se
 import HistoricalPeriodSelector, {
   type HistoricalPeriodSelectorData,
 } from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
+import { useCookieConsent } from '@/composables/useCookieConsent'
 import { useDamPresentation } from '@/composables/useDamPresentation'
-import { useDamSelection } from '@/composables/useDamSelection'
-import { usePeriodSelection } from '@/composables/usePeriodSelection'
+import { createDamSelection } from '@/composables/useDamSelection'
+import { useErrorToast } from '@/composables/useErrorToast'
+import { createPeriodSelection } from '@/composables/usePeriodSelection'
 import { usePreferences } from '@/composables/usePreferences'
 import { messages } from '@/i18n/messages'
 
@@ -20,6 +22,9 @@ const HistoricalDamCard = defineAsyncComponent(
 )
 
 const { locale } = usePreferences()
+const { storage } = useCookieConsent()
+const { showError } = useErrorToast()
+const periodSelection = createPeriodSelection(storage)
 const {
   catalogue,
   selectedCodes,
@@ -30,7 +35,9 @@ const {
   currentLoading,
   maxSelectedDams,
   setSelectedCodes,
-} = useDamSelection()
+} = createDamSelection(periodSelection, storage, () => {
+  showError(messages[locale.value].dams.catalogueError)
+})
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
 
 const damSelectorData = computed<DamSelectorData>(() => ({
@@ -60,7 +67,7 @@ const currentDamCards = computed<{ code: string; data: CurrentDamCardData }[]>((
 )
 
 const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
-  usePeriodSelection()
+  periodSelection
 
 const historicalPeriodSelectorData = computed<HistoricalPeriodSelectorData>(() => ({
   period: id.value,

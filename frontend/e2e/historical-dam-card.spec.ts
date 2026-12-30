@@ -2,6 +2,7 @@ import { devices, expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { iconFullscreen, iconFullscreenExit } from '@sit-onyx/icons'
 
+import { openDashboard } from './fixtures/consent'
 import { mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -72,7 +73,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   const requests = await mockDamApi(page)
   await restoreHistory(page, ['BATA'])
   await observeCanvas(page)
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   const legend = card.locator('.history-legend')
@@ -165,7 +166,7 @@ for (const outcome of ['empty', 'failure'] as const) {
         })
       }
     })
-    await page.goto('/')
+    await openDashboard(page)
 
     await expect(page.locator('.current-dam-card .filling-value')).toHaveText('64.82%')
     const card = page.locator('.historical-dam-card')
@@ -182,7 +183,7 @@ test('switches fullscreen icons and restores the chart size on either exit path'
 }) => {
   await mockDamApi(page)
   await restoreHistory(page, ['BATA'])
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   const canvas = card.locator('canvas')
@@ -233,7 +234,7 @@ test('keeps the chart inline when fullscreen is unavailable', async ({ page }) =
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
   })
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   await expect(card.locator('canvas')).toBeVisible()
@@ -260,7 +261,7 @@ test.describe('mobile fullscreen orientation', () => {
       }, outcome)
       const pageErrors: Error[] = []
       page.on('pageerror', (error) => pageErrors.push(error))
-      await page.goto('/')
+      await openDashboard(page)
 
       const card = page.locator('.historical-dam-card')
       const enter = card.getByRole('button', { name: 'На цял екран', exact: true })
@@ -282,7 +283,7 @@ for (const locale of ['en', 'bg'] as const) {
     test(`fits a four-dam chart in ${locale} and ${theme} mode`, async ({ page }) => {
       await mockDamApi(page)
       await restoreHistory(page, ['SRBA', 'HRSM', 'ALST', 'GBSP'], locale, theme)
-      await page.goto('/')
+      await openDashboard(page)
       const card = page.locator('.historical-dam-card')
       const canvas = card.locator('canvas')
       const legend = card.locator('.history-legend li')

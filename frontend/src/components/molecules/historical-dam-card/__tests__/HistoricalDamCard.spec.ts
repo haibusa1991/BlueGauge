@@ -35,7 +35,7 @@ const dams = [
 ] as const
 
 function mountCard() {
-  const preferences = createPreferences(vi.fn())
+  const preferences = createPreferences(localStorage, vi.fn())
   return mount(HistoricalDamCard, {
     props: { range, dams, loading: false, locale: 'en' },
     global: {

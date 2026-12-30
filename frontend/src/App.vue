@@ -1,26 +1,17 @@
 <script lang="ts" setup>
 import { OnyxAppLayout } from 'sit-onyx'
-import { provide } from 'vue'
 import { RouterView } from 'vue-router'
 
 import ApplicationFooter from '@/components/molecules/application-footer/ApplicationFooter.vue'
 import ApplicationTopBar from '@/components/molecules/application-top-bar/ApplicationTopBar.vue'
 import BackToTopButton from '@/components/molecules/back-to-top-button/BackToTopButton.vue'
-import { createDamSelection, damSelectionKey } from '@/composables/useDamSelection'
-import { useErrorToast } from '@/composables/useErrorToast'
-import { createPeriodSelection, periodSelectionKey } from '@/composables/usePeriodSelection'
+import CookieConsentModal from '@/components/molecules/cookie-consent-modal/CookieConsentModal.vue'
+import { useCookieConsent } from '@/composables/useCookieConsent'
 import { usePreferences } from '@/composables/usePreferences'
-import { messages } from '@/i18n/messages'
 
 const { locale, theme, setLocale, setTheme } = usePreferences()
-const { showError } = useErrorToast()
-const periodSelection = createPeriodSelection()
-const damSelection = createDamSelection(periodSelection, () => {
-  showError(messages[locale.value].dams.catalogueError)
-})
-
-provide(damSelectionKey, damSelection)
-provide(periodSelectionKey, periodSelection)
+const { decision, choose } = useCookieConsent()
+const consentLocale = navigator.language.toLowerCase().split('-')[0] === 'bg' ? 'bg' : 'en'
 </script>
 
 <template>
@@ -38,6 +29,11 @@ provide(periodSelectionKey, periodSelection)
     <ApplicationFooter :locale="locale" />
   </OnyxAppLayout>
   <BackToTopButton />
+  <CookieConsentModal
+    :open="decision === 'pending'"
+    :locale="consentLocale"
+    @choose="choose"
+  />
 </template>
 
 <style scoped>

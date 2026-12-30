@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+import { openDashboard } from './fixtures/consent'
 import { damCodes, mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -57,7 +58,7 @@ test('restores today’s cards and keeps their data when the historical period c
     }
   })
   await restoreSelection(page, ['BATA', 'ISKA'])
-  await page.goto('/')
+  await openDashboard(page)
 
   const cards = page.locator('.current-dam-card')
   const headings = cards.getByRole('heading')
@@ -133,7 +134,7 @@ for (const response of ['omitted', 'failed'] as const) {
         : route.fulfill({ status: 503 }),
     )
     await restoreSelection(page, ['ISKA', 'BATA'])
-    await page.goto('/')
+    await openDashboard(page)
 
     const cards = page.locator('.current-dam-card')
     await expect(cards.getByRole('heading')).toHaveText(['Iskar', 'Batak'])
@@ -159,7 +160,7 @@ for (const locale of ['bg', 'en'] as const) {
     }) => {
       await mockDamApi(page)
       await restoreSelection(page, damCodes.slice(-4), locale, theme)
-      await page.goto('/')
+      await openDashboard(page)
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
       const grid = page.locator('.current-dam-grid')
