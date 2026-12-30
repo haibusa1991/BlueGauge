@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import { openDashboard } from './fixtures/consent'
+import { consentStorageKey, openDashboard } from './fixtures/consent'
 import { mockDamApi } from './fixtures/dams'
 import { applicationVersion, seedVersionedStorage } from './fixtures/storage'
 
@@ -225,16 +225,20 @@ test('supports keyboard selection, dismissal, and theme switching', async ({ pag
 })
 
 test('shows a localized dismissible error when preferences cannot be saved', async ({ page }) => {
-  await page.addInitScript((version) => {
-    localStorage.setItem('bluegauge.version', version)
-    localStorage.setItem('bluegauge.locale', 'en')
-    Storage.prototype.setItem = () => {
-      throw new DOMException('Storage unavailable', 'QuotaExceededError')
-    }
-  }, applicationVersion)
+  await page.addInitScript(
+    ({ version, consentKey }) => {
+      localStorage.setItem('bluegauge.version', version)
+      localStorage.setItem('bluegauge.locale', 'en')
+      localStorage.setItem(consentKey, 'true')
+      Storage.prototype.setItem = () => {
+        throw new DOMException('Storage unavailable', 'QuotaExceededError')
+      }
+    },
+    { version: applicationVersion, consentKey: consentStorageKey },
+  )
   await page.emulateMedia({ colorScheme: 'light' })
   await page.clock.install()
-  await openDashboard(page)
+  await page.goto('/')
   await page.getByRole('switch').click()
   const toast = page.locator('.onyx-toast-message--danger')
   await expect(toast).toContainText('Your preferences could not be saved.')
