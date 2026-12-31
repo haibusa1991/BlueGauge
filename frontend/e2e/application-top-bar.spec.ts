@@ -6,8 +6,18 @@ import { mockDamApi } from './fixtures/dams'
 import { applicationVersion, seedVersionedStorage } from './fixtures/storage'
 
 const languages = [
-  { code: 'bg', name: 'Български', heading: 'Нива на язовирите и водни потоци' },
-  { code: 'en', name: 'English', heading: 'Dam levels and water flow' },
+  {
+    code: 'bg',
+    name: 'Български',
+    heading: 'Нива на язовирите и водни потоци',
+    themeLabel: 'Смяна на темата',
+  },
+  {
+    code: 'en',
+    name: 'English',
+    heading: 'Dam levels and water flow',
+    themeLabel: 'Switch theme',
+  },
 ] as const
 
 const sizes = [
