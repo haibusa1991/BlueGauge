@@ -60,10 +60,7 @@ const showFullscreenButton = computed(
     :aria-busy="loading"
   >
     <header class="history-heading">
-      <div class="history-heading-text">
-        <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
-        <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
-      </div>
+      <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
       <OnyxIconButton
         v-if="showFullscreenButton"
         :icon="isFullscreen ? iconFullscreenExit : iconFullscreen"
@@ -73,6 +70,7 @@ const showFullscreenButton = computed(
         density="compact"
         @click="toggleFullscreen"
       />
+      <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
     </header>
 
     <OnyxSkeleton v-if="loading" class="history-skeleton" aria-hidden="true" />
@@ -114,20 +112,14 @@ const showFullscreenButton = computed(
 }
 
 .history-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--onyx-spacing-xs) var(--onyx-spacing-md);
-}
-
-.history-heading-text {
   display: grid;
-  min-inline-size: 0;
-  gap: var(--onyx-spacing-2xs);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--onyx-spacing-2xs) var(--onyx-spacing-md);
 }
 
 .history-period {
+  grid-column: 1 / -1;
   color: var(--onyx-color-text-icons-neutral-medium);
 }
 

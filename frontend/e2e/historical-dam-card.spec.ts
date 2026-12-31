@@ -186,6 +186,15 @@ test('switches fullscreen icons and restores the chart size on either exit path'
   await expect(canvas).toBeVisible()
   await expect(enter).toHaveText('')
   await expect(enter.locator('.onyx-icon')).toHaveJSProperty('innerHTML', enterIcon)
+  const headingBounds = (await card.getByRole('heading').boundingBox())!
+  const buttonBounds = (await enter.boundingBox())!
+  const periodBounds = (await period.boundingBox())!
+  const headingCenter = headingBounds.y + headingBounds.height / 2
+  const buttonCenter = buttonBounds.y + buttonBounds.height / 2
+  expect(buttonBounds.x).toBeGreaterThanOrEqual(headingBounds.x + headingBounds.width)
+  expect(Math.abs(buttonCenter - headingCenter)).toBeLessThan(1)
+  expect(periodBounds.y).toBeGreaterThanOrEqual(buttonBounds.y + buttonBounds.height)
+
   const inlineHeight = await canvasHeight()
   const inlinePeriod = await period.innerText()
 

@@ -181,6 +181,48 @@ for (const response of ['omitted', 'failed'] as const) {
   })
 }
 
+test('wraps volumes and truncates the name as the dam card gets narrower', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await mockDamApi(page)
+  await restoreSelection(page, ['GBSP'])
+  await openDashboard(page)
+
+  const grid = page.locator('.current-dam-grid')
+  const labels = grid.locator('.volume-values dt')
+  await expect(labels).toHaveText(['Total volume', 'Current volume', 'Dead volume'])
+
+  for (const { width, volumesPerRow } of [
+    { width: '25rem', volumesPerRow: [3] },
+    { width: '16rem', volumesPerRow: [2, 1] },
+    { width: '10.5rem', volumesPerRow: [1, 1, 1] },
+  ]) {
+    await grid.evaluate((element, cardWidth) => {
+      element.style.gridTemplateColumns = cardWidth
+    }, width)
+
+    const layout = await labels.evaluateAll((elements) => {
+      const positions = elements.map((element) => element.getBoundingClientRect().top)
+      const rowTops = [...new Set(positions)]
+      return rowTops.map((top) => positions.filter((position) => position === top).length)
+    })
+
+    expect(layout, `card width ${width}`).toEqual(volumesPerRow)
+  }
+
+  const heading = grid.getByRole('heading', { name: 'Golyam Beglik–Shiroka Polyana' })
+  const location = grid.getByRole('link', { name: 'Show on map' })
+  await expect(heading).toHaveCSS('text-overflow', 'ellipsis')
+  await expect(location).toBeVisible()
+  expect(await heading.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+
+  const headingBounds = (await heading.boundingBox())!
+  const locationBounds = (await location.boundingBox())!
+  const headingCenter = headingBounds.y + headingBounds.height / 2
+  const locationCenter = locationBounds.y + locationBounds.height / 2
+  expect(locationBounds.x).toBeGreaterThanOrEqual(headingBounds.x + headingBounds.width)
+  expect(Math.abs(locationCenter - headingCenter)).toBeLessThan(1)
+})
+
 for (const locale of ['bg', 'en'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`lays out four cards with matching dam colours in ${locale} and ${theme} mode`, async ({

@@ -25,9 +25,9 @@ const measurement: LatestDamData = {
   currentInflow: 12350,
   currentOutflow: 0,
   currentTrend: null,
-  currentVolume: 7845,
+  currentVolume: 7_845_123,
   deadVolume: 0,
-  totalVolume: 10000,
+  totalVolume: 10_000_000,
 }
 
 enableAutoUnmount(afterEach)
@@ -89,7 +89,16 @@ describe('CurrentDamCard', () => {
       'Average daily inflow': '12.35 m³/s',
       'Average daily outflow': '0.00 m³/s',
       Trend: 'Unavailable',
+      'Total volume': '10 mil. m³',
+      'Current volume': '7.845123 mil. m³',
+      'Dead volume': '0 mil. m³',
     })
+    const volumeLabels = card.findAll('.volume-values dt').map((label) => label.text())
+    expect(volumeLabels).toEqual([
+      'Total volume',
+      'Current volume',
+      'Dead volume',
+    ])
 
     const bulgarianData: CurrentDamCardData = {
       ...data,
@@ -104,6 +113,9 @@ describe('CurrentDamCard', () => {
       'Среднодневен приток': '12,35 м³/с',
       'Среднодневен отток': '0,00 м³/с',
       Тенденция: 'Няма данни',
+      'Общ обем': '10 млн. м³',
+      'Текущ обем': '7,845123 млн. м³',
+      'Мъртъв обем': '0 млн. м³',
     })
 
     await card.setProps({
@@ -153,6 +165,9 @@ describe('CurrentDamCard', () => {
       'Average daily inflow': 'Unavailable',
       'Average daily outflow': 'Unavailable',
       Trend: 'Unavailable',
+      'Total volume': 'Unavailable',
+      'Current volume': 'Unavailable',
+      'Dead volume': 'Unavailable',
     })
     expect(card.find('.trend svg').exists()).toBe(false)
   })

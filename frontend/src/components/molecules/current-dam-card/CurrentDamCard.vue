@@ -54,6 +54,10 @@ const flowFormat = computed(
       maximumFractionDigits: 3,
     }),
 )
+const volumeFormat = computed(
+  () => new Intl.NumberFormat(props.data.locale, { maximumFractionDigits: 6 }),
+)
+
 const filling = computed(() => {
   const value = props.data.measurement?.currentLevel
   return value == null ? labels.value.unavailable : levelFormat.value.format(value)
@@ -63,6 +67,12 @@ function formatFlow(value: number | null | undefined) {
   if (value == null) return labels.value.unavailable
 
   return labels.value.flowValue.replace('{value}', flowFormat.value.format(value / 1_000))
+}
+
+function formatVolume(value: number | null | undefined) {
+  if (value == null) return labels.value.unavailable
+
+  return labels.value.volumeValue.replace('{value}', volumeFormat.value.format(value / 1_000_000))
 }
 
 const trendIcons = {
@@ -88,9 +98,10 @@ const trend = computed(() => {
   >
     <div class="card-heading">
       <div class="card-title">
-        <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
+        <OnyxHeadline is="h2" class="dam-name" :title="data.name">{{ data.name }}</OnyxHeadline>
         <OnyxIconButton
           v-if="damLocationUrl"
+          class="dam-location"
           :label="labels.locate"
           :icon="iconLocationPin"
           :link="{ href: damLocationUrl, target: '_blank' }"
@@ -139,6 +150,20 @@ const trend = computed(() => {
         </dd>
       </div>
     </dl>
+    <dl v-if="!data.loading" class="card-values volume-values">
+      <div>
+        <dt>{{ labels.totalVolume }}</dt>
+        <dd>{{ formatVolume(data.measurement?.totalVolume) }}</dd>
+      </div>
+      <div>
+        <dt>{{ labels.currentVolume }}</dt>
+        <dd>{{ formatVolume(data.measurement?.currentVolume) }}</dd>
+      </div>
+      <div>
+        <dt>{{ labels.deadVolume }}</dt>
+        <dd>{{ formatVolume(data.measurement?.deadVolume) }}</dd>
+      </div>
+    </dl>
   </OnyxCard>
 </template>
 
@@ -158,9 +183,21 @@ const trend = computed(() => {
 
 .card-title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  min-inline-size: 0;
   gap: var(--onyx-spacing-sm);
+}
+
+.dam-name {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dam-location {
+  flex-shrink: 0;
 }
 
 .card-values,
@@ -182,6 +219,21 @@ const trend = computed(() => {
 .card-values .filling-value {
   font-size: var(--onyx-font-size-xl);
   font-weight: var(--onyx-font-weight-semibold);
+}
+
+.volume-values {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  gap: var(--onyx-spacing-2xs) var(--onyx-spacing-xs);
+  padding-block-start: var(--onyx-spacing-sm);
+  border-block-start: var(--onyx-1px-in-rem) solid var(--onyx-color-component-border-neutral);
+  font-size: var(--onyx-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.volume-values > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 
 .trend {
