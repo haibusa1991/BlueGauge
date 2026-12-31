@@ -1,5 +1,6 @@
 {
   "locate": "Show on map",
+  "remove": "Remove {dam} from selection",
   "filling": "Filling",
   "inflow": "Average daily inflow",
   "outflow": "Average daily outflow",

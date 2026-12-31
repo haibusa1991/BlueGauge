@@ -36,6 +36,29 @@ async function restoreSelection(
   })
 }
 
+test('removes a dam from the dashboard selection when its latest card is closed', async ({
+  page,
+}) => {
+  await mockDamApi(page)
+  await restoreSelection(page, ['BATA', 'ISKA'])
+  await openDashboard(page)
+
+  const cards = page.locator('.current-dam-card')
+  const tags = page.locator('.selected-dams').getByRole('listitem')
+  await expect(cards.getByRole('heading')).toHaveText(['Batak', 'Iskar'])
+
+  await cards.getByRole('button', { name: 'Remove Batak from selection' }).click()
+  await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+  await expect(tags).toHaveText(['Iskar'])
+
+  await page.reload()
+  await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+
+  await cards.getByRole('button', { name: 'Remove Iskar from selection' }).click()
+  await expect(cards).toHaveCount(0)
+  await expect(tags).toHaveCount(0)
+})
+
 test('keeps the latest cards independent of the historical period, including today', async ({
   page,
 }) => {

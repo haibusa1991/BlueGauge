@@ -4,9 +4,10 @@ import {
   iconArrowSmallUpRight,
   iconLocationPin,
   iconTriangleWarning,
+  iconX,
 } from '@sit-onyx/icons'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { OnyxIcon } from 'sit-onyx'
+import { OnyxIcon, OnyxIconButton } from 'sit-onyx'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { LatestDamData } from '@/services/dams'
@@ -38,6 +39,21 @@ function displayedValues(card: ReturnType<typeof mount<typeof CurrentDamCard>>) 
 }
 
 describe('CurrentDamCard', () => {
+  it.each([
+    ['en', 'Iskar', 'Remove Iskar from selection'],
+    ['bg', 'Искър', 'Премахни „Искър“ от избора'],
+  ] as const)('emits removal from an icon button with a hint in %s', async (locale, name, label) => {
+    const card = mount(CurrentDamCard, { props: { data: { ...data, locale, name } } })
+
+    const button = card.get('button')
+    expect(card.getComponent(OnyxIconButton).props('icon')).toBe(iconX)
+    expect(button.attributes('title')).toBe(label)
+    expect(button.attributes('aria-label')).toBe(label)
+
+    await button.trigger('click')
+    expect(card.emitted('remove')).toEqual([[]])
+  })
+
   it.each([
     ['en', '42.469216,23.574256', 'Show on map'],
     ['bg', '41.977427,24.192067', 'Виж на картата'],
@@ -107,9 +123,10 @@ describe('CurrentDamCard', () => {
     })
 
     expect(displayedValues(card).Trend).toBe(label)
-    const trendIcon = card.getComponent(OnyxIcon)
-    expect(trendIcon.props('icon')).toBe(icon)
-    expect(trendIcon.attributes('aria-hidden')).toBe('true')
+    const trendIcon = card
+      .findAllComponents(OnyxIcon)
+      .find((component) => component.props('icon') === icon)
+    expect(trendIcon?.attributes('aria-hidden')).toBe('true')
   })
 
   it.each([null, 'UNKNOWN', 'constructor'])('shows no icon for the trend %s', (trend) => {
@@ -119,7 +136,7 @@ describe('CurrentDamCard', () => {
     })
 
     expect(displayedValues(card).Trend).toBe('Unavailable')
-    expect(card.findComponent(OnyxIcon).exists()).toBe(false)
+    expect(card.find('.trend svg').exists()).toBe(false)
   })
 
   it('keeps the name visible while loading and shows unavailable measurements after a failed request', async () => {
@@ -137,6 +154,6 @@ describe('CurrentDamCard', () => {
       'Average daily outflow': 'Unavailable',
       Trend: 'Unavailable',
     })
-    expect(card.findComponent(OnyxIcon).exists()).toBe(false)
+    expect(card.find('.trend svg').exists()).toBe(false)
   })
 })

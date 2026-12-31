@@ -96,6 +96,10 @@ export function createDamSelection(
     period.refreshToday()
   }
 
+  function removeSelectedCode(code: string) {
+    setSelectedCodes(selectedCodes.value.filter((selectedCode) => selectedCode !== code))
+  }
+
   watch(
     [selectedCodes, period.id, () => period.dates.value?.from, () => period.dates.value?.to],
     async ([codes, , from, to], [previousCodes], onCleanup) => {
@@ -143,5 +147,6 @@ export function createDamSelection(
     currentLoading: currentData.loading,
     maxSelectedDams,
     setSelectedCodes,
+    removeSelectedCode,
   }
 }
