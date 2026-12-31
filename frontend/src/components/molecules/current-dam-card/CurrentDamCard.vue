@@ -3,9 +3,10 @@ import {
   iconArrowSmallDownRight,
   iconArrowSmallRight,
   iconArrowSmallUpRight,
+  iconLocationPin,
   iconTriangleWarning,
 } from '@sit-onyx/icons'
-import { OnyxCard, OnyxHeadline, OnyxIcon, OnyxSkeleton } from 'sit-onyx'
+import { OnyxCard, OnyxHeadline, OnyxIcon, OnyxIconButton, OnyxSkeleton } from 'sit-onyx'
 import { computed } from 'vue'
 
 import type { Locale } from '@/i18n/languages'
@@ -25,6 +26,13 @@ export interface CurrentDamCardData {
 const props = defineProps<{ data: CurrentDamCardData }>()
 const messages = { bg, en }
 const labels = computed(() => messages[props.data.locale])
+
+const damLocationUrl = computed(() => {
+  const location = props.data.measurement?.location
+  if (!location) return
+
+  return `https://www.google.com/maps/place/${location}/@${location},12z`
+})
 
 const levelFormat = computed(
   () =>
@@ -74,7 +82,16 @@ const trend = computed(() => {
     :style="{ '--dam-colour': data.colour }"
     :aria-busy="data.loading"
   >
-    <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
+    <div class="card-heading">
+      <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
+      <OnyxIconButton
+        v-if="damLocationUrl"
+        :label="labels.locate"
+        :icon="iconLocationPin"
+        :link="{ href: damLocationUrl, target: '_blank' }"
+        density="compact"
+      />
+    </div>
 
     <div v-if="data.loading" class="card-skeleton" aria-hidden="true">
       <OnyxSkeleton class="skeleton-line" />
@@ -116,6 +133,13 @@ const trend = computed(() => {
   min-inline-size: 0;
   border-block-start: 0.25rem solid var(--dam-colour, var(--onyx-color-text-icons-neutral-medium));
   overflow-wrap: anywhere;
+}
+
+.card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--onyx-spacing-sm);
 }
 
 .card-values,
