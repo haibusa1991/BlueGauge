@@ -7,5 +7,6 @@ public record LatestDamData(
 		String currentTrend,
 		Integer currentVolume,
 		Integer deadVolume,
-		Integer totalVolume) {
+		Integer totalVolume,
+		String location) {
 }

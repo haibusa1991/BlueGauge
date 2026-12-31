@@ -9,6 +9,7 @@ export interface LatestDamData {
   currentVolume: number
   deadVolume: number
   totalVolume: number
+  location?: string | null
 }
 
 export interface DamDateRange {

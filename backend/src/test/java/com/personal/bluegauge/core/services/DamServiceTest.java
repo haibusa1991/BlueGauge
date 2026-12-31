@@ -50,12 +50,22 @@ class DamServiceTest {
                 .withComparatorForType(LEVEL_COMPARATOR, Double.class)
                 .isEqualTo(Map.of(
                         "ISKA", new LatestDamData(77.827157, 4_230.0, 5_764.0, "DOWN",
-                                509_964_000, 87_200_000, 655_252_000),
+                                509_964_000, 87_200_000, 655_252_000, "42.46921627193224,23.57425689666039"),
                         "OVCH", new LatestDamData(63.022802, null, null, "SIDE",
-                                39_359_000, 31_025_000, 62_452_000),
+                                39_359_000, 31_025_000, 62_452_000, "42.25727634227039,26.185653733691904"),
                         "DYAK", new LatestDamData(47.016949, 0.0, 291.0, "DOWN",
-                                16_644_000, 8_000_000, 35_400_000)
+                                16_644_000, 8_000_000, 35_400_000, "42.349948945672885,23.088267993771368")
                 ));
+    }
+
+    @Test
+    @Transactional
+    void returnsLatestReadingWhenTheDamHasNoLocation() {
+        jdbcTemplate.update("UPDATE dams SET location = NULL WHERE code = ?", "ISKA");
+
+        Map<String, LatestDamData> data = damService.getLatestDamData(List.of("ISKA"));
+
+        assertThat(data).hasEntrySatisfying("ISKA", reading -> assertThat(reading.location()).isNull());
     }
 
     @Test
@@ -101,7 +111,7 @@ class DamServiceTest {
         Map<String, LatestDamData> data = damService.getLatestDamData(List.of("PCHE"));
 
         assertEquals(Map.of("PCHE", new LatestDamData(100.0, null, null, null,
-                volumeAboveCapacity, 34_200_000, 54_200_000)), data);
+                volumeAboveCapacity, 34_200_000, 54_200_000, "42.51749933044265,22.84575683719103")), data);
     }
 
     @Test

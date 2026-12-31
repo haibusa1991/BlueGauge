@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -70,7 +69,8 @@ public class DamServiceImpl implements DamService {
                                 reading.getTrend(),
                                 reading.getCurrentVolume(),
                                 reading.getDeadVolume(),
-                                reading.getTotalVolume()
+                                reading.getTotalVolume(),
+                                reading.getLocation()
                         )
                 ));
     }

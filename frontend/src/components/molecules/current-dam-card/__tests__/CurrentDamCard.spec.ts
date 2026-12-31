@@ -2,6 +2,7 @@ import {
   iconArrowSmallDownRight,
   iconArrowSmallRight,
   iconArrowSmallUpRight,
+  iconLocationPin,
   iconTriangleWarning,
 } from '@sit-onyx/icons'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
@@ -37,6 +38,33 @@ function displayedValues(card: ReturnType<typeof mount<typeof CurrentDamCard>>) 
 }
 
 describe('CurrentDamCard', () => {
+  it.each([
+    ['en', '42.469216,23.574256', 'Show on map'],
+    ['bg', '41.977427,24.192067', 'Виж на картата'],
+  ] as const)('renders an icon-only map link with a tooltip in %s', (locale, location, label) => {
+    const card = mount(CurrentDamCard, {
+      props: { data: { ...data, locale, measurement: { ...measurement, location } } },
+    })
+
+    const link = card.get('a')
+    expect(link.attributes('href')).toBe(
+      `https://www.google.com/maps/place/${location}/@${location},12z`,
+    )
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('title')).toBe(label)
+    expect(link.attributes('aria-label')).toBe(label)
+    expect(link.text()).not.toContain(label)
+    expect(card.getComponent(OnyxIcon).props('icon')).toBe(iconLocationPin)
+  })
+
+  it('hides the map link when the API returns a null location', () => {
+    const card = mount(CurrentDamCard, {
+      props: { data: { ...data, measurement: { ...measurement, location: null } } },
+    })
+
+    expect(card.find('a').exists()).toBe(false)
+  })
+
   it('formats the supplied measurements and retains numeric zeroes when changing locale', async () => {
     const card = mount(CurrentDamCard, { props: { data: { ...data, measurement } } })
 
