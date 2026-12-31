@@ -36,6 +36,36 @@ async function restoreSelection(
   })
 }
 
+test('removes a dam from the dashboard selection when its latest card is closed', async ({
+  page,
+}) => {
+  await mockDamApi(page)
+  await restoreSelection(page, ['BATA', 'ISKA'])
+  await openDashboard(page)
+
+  const cards = page.locator('.current-dam-card')
+  const tags = page.locator('.selected-dams').getByRole('listitem')
+  await expect(cards.getByRole('heading')).toHaveText(['Batak', 'Iskar'])
+
+  await cards.getByRole('button', { name: 'Remove Batak from selection' }).click()
+  await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+  await expect(tags).toHaveText(['Iskar'])
+
+  await page.reload()
+  await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+
+  await cards.getByRole('button', { name: 'Remove Iskar from selection' }).click()
+  await expect(cards).toHaveCount(0)
+  await expect(tags).toHaveCount(0)
+
+  await page.getByRole('combobox', { name: 'Dams', exact: true }).press('ArrowDown')
+  const batakOption = page.getByRole('option', { name: 'Batak', exact: true })
+  await expect(batakOption).toHaveAttribute('aria-checked', 'false')
+  await batakOption.click()
+  await expect(cards.getByRole('heading')).toHaveText(['Batak'])
+  await expect(tags).toHaveText(['Batak'])
+})
+
 test('keeps the latest cards independent of the historical period, including today', async ({
   page,
 }) => {
@@ -187,6 +217,16 @@ for (const locale of ['bg', 'en'] as const) {
               const dot = dots[index]
               return dot && getComputedStyle(card).borderTopColor === getComputedStyle(dot).fill
             }),
+            closeButtonsAtTopRight: cards.every((card) => {
+              const heading = card.querySelector('.card-heading')!
+              const button = heading.querySelector('button')!
+              const headingBounds = heading.getBoundingClientRect()
+              const buttonBounds = button.getBoundingClientRect()
+              return (
+                Math.abs(buttonBounds.top - headingBounds.top) < 1 &&
+                Math.abs(buttonBounds.right - headingBounds.right) < 1
+              )
+            }),
             primaryMetricLarger: cards.every((card) => {
               const filling = card.querySelector('.filling-value')!
               const fillingSize = parseFloat(getComputedStyle(filling).fontSize)
@@ -212,6 +252,7 @@ for (const locale of ['bg', 'en'] as const) {
           columns,
           headingAboveCards: true,
           matchesColours: true,
+          closeButtonsAtTopRight: true,
           primaryMetricLarger: true,
           overflow: false,
           overlap: false,

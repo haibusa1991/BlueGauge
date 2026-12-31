@@ -35,6 +35,7 @@ const {
   currentLoading,
   maxSelectedDams,
   setSelectedCodes,
+  removeSelectedCode,
 } = createDamSelection(periodSelection, storage, () => {
   showError(messages[locale.value].dams.catalogueError)
 })
@@ -121,7 +122,12 @@ const historicalDams = computed(() =>
         {{ messages[locale].dams.latestReadingsHeading }}
       </OnyxHeadline>
 
-      <CurrentDamCard v-for="{ code, data } in currentDamCards" :key="code" :data="data" />
+      <CurrentDamCard
+        v-for="{ code, data } in currentDamCards"
+        :key="code"
+        :data="data"
+        @remove="removeSelectedCode(code)"
+      />
     </div>
 
     <HistoricalDamCard

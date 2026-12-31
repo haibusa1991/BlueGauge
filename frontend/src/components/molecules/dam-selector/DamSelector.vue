@@ -68,6 +68,7 @@ function updateSelection(codes: string[] | null | undefined) {
     multiple
     required
     keep-selection-order
+    with-search
     @update:model-value="updateSelection"
   >
     <template #bottomRight>

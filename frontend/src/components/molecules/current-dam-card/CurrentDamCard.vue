@@ -5,6 +5,7 @@ import {
   iconArrowSmallUpRight,
   iconLocationPin,
   iconTriangleWarning,
+  iconX,
 } from '@sit-onyx/icons'
 import { OnyxCard, OnyxHeadline, OnyxIcon, OnyxIconButton, OnyxSkeleton } from 'sit-onyx'
 import { computed } from 'vue'
@@ -24,8 +25,11 @@ export interface CurrentDamCardData {
 }
 
 const props = defineProps<{ data: CurrentDamCardData }>()
+const emit = defineEmits<{ remove: [] }>()
+
 const messages = { bg, en }
 const labels = computed(() => messages[props.data.locale])
+const removeLabel = computed(() => labels.value.remove.replace('{dam}', () => props.data.name))
 
 const damLocationUrl = computed(() => {
   const location = props.data.measurement?.location
@@ -83,13 +87,23 @@ const trend = computed(() => {
     :aria-busy="data.loading"
   >
     <div class="card-heading">
-      <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
+      <div class="card-title">
+        <OnyxHeadline is="h2">{{ data.name }}</OnyxHeadline>
+        <OnyxIconButton
+          v-if="damLocationUrl"
+          :label="labels.locate"
+          :icon="iconLocationPin"
+          :link="{ href: damLocationUrl, target: '_blank' }"
+          density="compact"
+        />
+      </div>
       <OnyxIconButton
-        v-if="damLocationUrl"
-        :label="labels.locate"
-        :icon="iconLocationPin"
-        :link="{ href: damLocationUrl, target: '_blank' }"
+        :label="removeLabel"
+        :icon="iconX"
+        type="button"
+        color="neutral"
         density="compact"
+        @click="emit('remove')"
       />
     </div>
 
@@ -136,6 +150,13 @@ const trend = computed(() => {
 }
 
 .card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--onyx-spacing-sm);
+}
+
+.card-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
