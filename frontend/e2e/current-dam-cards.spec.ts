@@ -36,26 +36,18 @@ async function restoreSelection(
   })
 }
 
-test('restores today’s cards and keeps their data when the historical period changes', async ({
+test('keeps the latest cards independent of the historical period, including today', async ({
   page,
 }) => {
-  const requests = await mockDamApi(page, (route, query) => {
-    if (query.get('from') === yesterday) {
-      return route.fulfill({
-        json: {
-          ISKA: {
-            currentLevel: 10,
-            currentInflow: 0,
-            currentOutflow: 0,
-            currentTrend: 'DOWN',
-            currentVolume: 1000,
-            deadVolume: 0,
-            totalVolume: 10000,
-            historicalLevels: { [yesterday]: 10 },
-          },
-        },
-      })
-    }
+  const requests = await mockDamApi(page, {
+    historical(route, query) {
+      if (query.get('from') === yesterday) {
+        return route.fulfill({ json: { BATA: {}, ISKA: { [yesterday]: 10 } } })
+      }
+      if (query.get('from') === today) {
+        return route.fulfill({ json: { BATA: { [today]: 63.82 }, ISKA: { [today]: 77.45 } } })
+      }
+    },
   })
   await restoreSelection(page, ['BATA', 'ISKA'])
   await openDashboard(page)
@@ -78,8 +70,8 @@ test('restores today’s cards and keeps their data when the historical period c
   expect(requests).toHaveLength(2)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATA,ISKA', from: today, to: today },
-      { dam: 'BATA,ISKA', from: yesterday, to: yesterday },
+      { endpoint: 'latest', query: { dam: 'BATA,ISKA' } },
+      { endpoint: 'historical', query: { dam: 'BATA,ISKA', from: yesterday, to: yesterday } },
     ]),
   )
   await expect(filling).toHaveText(['64.82%', '78.45%'])
@@ -91,9 +83,13 @@ test('restores today’s cards and keeps their data when the historical period c
 
   await period.click()
   await page.getByRole('option', { name: 'Custom day', exact: true }).click()
-  await expect(page.locator('.history-reading dd')).toHaveText(['64.82%', '78.45%'])
+  await expect(page.locator('.history-reading dd')).toHaveText(['63.82%', '77.45%'])
   await expect(filling).toHaveText(['64.82%', '78.45%'])
-  expect(requests).toHaveLength(2)
+  expect(requests).toHaveLength(3)
+  expect(requests.at(-1)).toEqual({
+    endpoint: 'historical',
+    query: { dam: 'BATA,ISKA', from: today, to: today },
+  })
 
   const accent = await cards.last().evaluate((card) => getComputedStyle(card).borderTopColor)
   await page.getByRole('switch').click()
@@ -109,30 +105,31 @@ test('restores today’s cards and keeps their data when the historical period c
   await expect(headings).toHaveText(['Батак', 'Искър'])
   await expect(filling).toHaveText(['64,82%', '78,45%'])
   await expect(cards.last().locator('.trend')).toHaveText('Повишение')
-  expect(requests).toHaveLength(2)
+  expect(requests).toHaveLength(3)
 })
 
 for (const response of ['omitted', 'failed'] as const) {
   const scenario = response === 'omitted' ? 'measurements are missing' : 'the request fails'
   test(`keeps selected cards visible when ${scenario}`, async ({ page }) => {
-    await mockDamApi(page, (route) =>
-      response === 'omitted'
-        ? route.fulfill({
-            json: {
-              ISKA: {
-                currentLevel: 78.45,
-                currentInflow: null,
-                currentOutflow: 0,
-                currentTrend: null,
-                currentVolume: 7845,
-                deadVolume: 0,
-                totalVolume: 10000,
-                historicalLevels: { [today]: 78.45 },
-              },
+    await mockDamApi(page, {
+      latest(route) {
+        if (response === 'failed') return route.fulfill({ status: 503 })
+        return route.fulfill({
+          json: {
+            ISKA: {
+              currentLevel: 78.45,
+              currentInflow: null,
+              currentOutflow: 0,
+              currentTrend: null,
+              currentVolume: 7845,
+              deadVolume: 0,
+              totalVolume: 10000,
             },
-          })
-        : route.fulfill({ status: 503 }),
-    )
+          },
+        })
+      },
+      historical: (route) => route.fulfill({ json: { ISKA: {}, BATA: { [yesterday]: 64 } } }),
+    })
     await restoreSelection(page, ['ISKA', 'BATA'])
     await openDashboard(page)
 
@@ -142,6 +139,7 @@ for (const response of ['omitted', 'failed'] as const) {
       response === 'omitted' ? '78.45%' : 'Unavailable',
       'Unavailable',
     ])
+    await expect(page.locator('.history-reading dd')).toHaveText(['Unavailable', '64.00%'])
     await expect(cards.last().locator('.trend svg')).toHaveCount(0)
     if (response === 'omitted') {
       await expect(cards.first().getByText('0.00 m³/s', { exact: true })).toBeVisible()

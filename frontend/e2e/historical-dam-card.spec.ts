@@ -67,7 +67,7 @@ async function observeCanvas(page: Page) {
   })
 }
 
-test('draws translated axes and tooltips, redraws the theme and shares today’s request', async ({
+test('draws translated axes and tooltips, redraws the theme and fetches today’s history', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
@@ -84,8 +84,8 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await expect(canvas).toHaveAttribute('data-drawn-text', /Filling level/)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATA', from: today, to: today },
-      { dam: 'BATA', ...range },
+      { endpoint: 'latest', query: { dam: 'BATA' } },
+      { endpoint: 'historical', query: { dam: 'BATA', ...range } },
     ]),
   )
   const swatch = legend.locator('.history-colour')
@@ -127,7 +127,11 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await picker.getByRole('button', { name: 'Toggle selection popover', exact: true }).click()
   await picker.getByRole('button', { name: 'Tuesday, December 15, 2026' }).click()
   await expect(card.locator('.history-reading dd')).toHaveText('64.82%')
-  expect(requests).toHaveLength(3)
+  expect(requests).toHaveLength(4)
+  expect(requests.at(-1)).toEqual({
+    endpoint: 'historical',
+    query: { dam: 'BATA', from: today, to: today },
+  })
   await choosePeriod(page, 'Custom period')
   await expect(canvas).toBeVisible()
 })
@@ -137,34 +141,11 @@ for (const outcome of ['empty', 'failure'] as const) {
     outcome === 'failure' ? 'the history request fails' : 'selected dams have no history'
   test(`keeps current measurements visible when ${scenario}`, async ({ page }) => {
     await restoreHistory(page, ['BATA'])
-    await mockDamApi(page, (route, query) => {
-      if (query.get('from') === range.from) {
+    await mockDamApi(page, {
+      historical(route) {
         if (outcome === 'failure') return route.fulfill({ status: 503 })
-        return route.fulfill({
-          json: {
-            BATA: {
-              currentLevel: 64.82,
-              currentInflow: 4500,
-              currentOutflow: 6750,
-              currentTrend: null,
-              currentVolume: 6482,
-              deadVolume: 0,
-              totalVolume: 10000,
-              historicalLevels: {},
-            },
-            ISKA: {
-              currentLevel: 78.45,
-              currentInflow: 12350,
-              currentOutflow: 8200,
-              currentTrend: 'UP',
-              currentVolume: 7845,
-              deadVolume: 0,
-              totalVolume: 10000,
-              historicalLevels: { '2026-12-01': 78.15 },
-            },
-          },
-        })
-      }
+        return route.fulfill({ json: { BATA: {} } })
+      },
     })
     await openDashboard(page)
 

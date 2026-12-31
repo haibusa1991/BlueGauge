@@ -9,7 +9,7 @@ import { OnyxCard, OnyxHeadline, OnyxIcon, OnyxSkeleton } from 'sit-onyx'
 import { computed } from 'vue'
 
 import type { Locale } from '@/i18n/languages'
-import type { DamMeasurement } from '@/services/dams'
+import type { LatestDamData } from '@/services/dams'
 
 import bg from './locales/bg.json'
 import en from './locales/en.json'
@@ -19,7 +19,7 @@ export interface CurrentDamCardData {
   colour?: string
   locale: Locale
   loading: boolean
-  measurement?: DamMeasurement
+  measurement?: LatestDamData
 }
 
 const props = defineProps<{ data: CurrentDamCardData }>()
