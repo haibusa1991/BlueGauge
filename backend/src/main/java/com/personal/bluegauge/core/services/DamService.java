@@ -21,6 +21,14 @@ public interface DamService {
 	List<String> getDamCodes();
 
 	/**
+	 * Retrieves latest dam data for the specified dam codes.
+	 *
+	 * @param damCodes the codes of the dams to retrieve data for
+	 * @return a map of dam codes to their corresponding data
+	 */
+	Map<String, LatestDamData> getLatestDamData(List<String> damCodes);
+
+	/**
 	 * Retrieves dam data for the specified dam codes and date range.
 	 *
 	 * @param damCodes the codes of the dams to retrieve data for
@@ -28,5 +36,5 @@ public interface DamService {
 	 * @param to the end date of the period
 	 * @return a map of dam codes to their corresponding data for the specified period
 	 */
-	Map<String, DamData> getDamData(List<String> damCodes, LocalDate from, LocalDate to);
+	Map<String, Map<LocalDate, Double>> getHistoricalDamData(List<String> damCodes, LocalDate from, LocalDate to);
 }

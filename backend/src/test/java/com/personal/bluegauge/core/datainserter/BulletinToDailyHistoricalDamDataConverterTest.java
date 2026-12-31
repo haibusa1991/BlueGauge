@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class BulletinToDailyDamDataConverterTest {
+class BulletinToDailyHistoricalDamDataConverterTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 12, 23);
 

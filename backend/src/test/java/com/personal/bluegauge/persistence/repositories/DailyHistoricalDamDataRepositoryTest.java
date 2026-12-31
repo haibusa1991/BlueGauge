@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(classes = BlueGaugeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-class DailyDamDataRepositoryTest {
+class DailyHistoricalDamDataRepositoryTest {
 
     private static final LocalDate DATE = LocalDate.of(2010, 10, 12);
     private static final LocalDate OTHER_DATE = DATE.plusDays(1);
