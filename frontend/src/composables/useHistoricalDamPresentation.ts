@@ -11,6 +11,7 @@ interface HistoricalDam {
   code: string
   name: string
   colour?: string
+  loading?: boolean
   historicalLevels?: HistoricalDamLevels
 }
 
@@ -81,6 +82,7 @@ export function useHistoricalDamPresentation(
         code: dam.code,
         name: dam.name,
         colour: dam.colour,
+        loading: dam.loading,
         value: isReading(level) ? levelFormat.value.format(level) : getLabels().unavailable,
       }
     }),

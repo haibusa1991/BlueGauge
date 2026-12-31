@@ -77,15 +77,12 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Golyam Beglik–Shiroka Polyana', exact: true }),
   ).toBeDisabled()
-  const dam = 'ISKA,BATA,SRBA,HRSM'
-  await expect
-    .poll(() => requests.filter(({ query }) => query.dam === dam))
-    .toEqual(
-      expect.arrayContaining([
-        { endpoint: 'latest', query: { dam } },
-        { endpoint: 'historical', query: { dam, from: yesterday, to: yesterday } },
-      ]),
-    )
+  const expectedRequests = ['ISKA', 'BATA', 'SRBA', 'HRSM'].flatMap((dam) => [
+    { endpoint: 'latest', query: { dam } },
+    { endpoint: 'historical', query: { dam, from: yesterday, to: yesterday } },
+  ])
+  await expect.poll(() => requests).toHaveLength(expectedRequests.length)
+  expect(requests).toEqual(expect.arrayContaining(expectedRequests))
 
   for (const name of ['Hristo Smirnenski', 'Srechenska Bara', 'Batak']) {
     await page.getByRole('option', { name, exact: true }).click()
@@ -94,10 +91,9 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeEnabled()
-  await expect
-    .poll(() => requests.slice(-2).map(({ query }) => query.dam))
-    .toEqual(['ISKA', 'ISKA'])
   await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+  await expect(cards.locator('.filling-value')).toHaveText(['78.45%'])
+  expect(requests).toHaveLength(expectedRequests.length)
   const beforeClear = requests.length
 
   await select.press('Escape')

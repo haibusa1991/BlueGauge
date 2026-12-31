@@ -1,11 +1,10 @@
-import { onMounted, onScopeDispose, readonly, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, readonly, ref, watch } from 'vue'
 
-import { getDamCodes, getHistoricalDamData } from '@/services/dams'
-import type { HistoricalDamDataResponse } from '@/services/dams'
+import { getDamCodes, getHistoricalDamData, getLatestDamData } from '@/services/dams'
 
 import { preferenceStorageKeys } from './useCookieConsent'
 import type { PreferenceStorage } from './useCookieConsent'
-import { useCurrentDamData } from './useCurrentDamData'
+import { useDamReadings } from './useDamReadings'
 import type { createPeriodSelection } from './usePeriodSelection'
 
 const storageKey = preferenceStorageKeys.damCodes
@@ -39,10 +38,20 @@ export function createDamSelection(
   const catalogue = ref<string[]>([])
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
-  const historicalLevels = shallowRef<HistoricalDamDataResponse>({})
-  const historyLoading = ref(false)
   const catalogueRequest = new AbortController()
-  const currentData = useCurrentDamData(selectedCodes)
+
+  const fromDate = computed(() => period.dates.value?.from)
+  const toDate = computed(() => period.dates.value?.to)
+  const loadHistory = computed(() => {
+    const from = fromDate.value
+    const to = toDate.value
+    if (!from || !to) return
+
+    return (codes: readonly string[], signal: AbortSignal) =>
+      getHistoricalDamData(codes, { from, to }, signal)
+  })
+  const currentData = useDamReadings(selectedCodes, () => getLatestDamData)
+  const historyData = useDamReadings(selectedCodes, loadHistory)
 
   onMounted(async () => {
     try {
@@ -101,12 +110,9 @@ export function createDamSelection(
   }
 
   watch(
-    [selectedCodes, period.id, () => period.dates.value?.from, () => period.dates.value?.to],
-    async ([codes, , from, to], [previousCodes], onCleanup) => {
+    [selectedCodes, period.id, fromDate, toDate],
+    ([codes, , from, to], [previousCodes]) => {
       if (catalogueStatus.value !== 'ready') return
-
-      historicalLevels.value = {}
-      historyLoading.value = false
 
       try {
         if (codes !== previousCodes) {
@@ -115,22 +121,6 @@ export function createDamSelection(
         if (from && to) period.persist()
       } catch {
         // The selections stay active for the session when storage is unavailable.
-      }
-
-      if (!codes.length || !from || !to) return
-
-      const request = new AbortController()
-      onCleanup(() => request.abort())
-      historyLoading.value = true
-
-      try {
-        const data = await getHistoricalDamData(codes, { from, to }, request.signal)
-
-        if (!request.signal.aborted) historicalLevels.value = data
-      } catch {
-        // Historical levels stay empty until the next successful request.
-      } finally {
-        if (!request.signal.aborted) historyLoading.value = false
       }
     },
   )
@@ -141,10 +131,12 @@ export function createDamSelection(
     catalogue: readonly(catalogue),
     selectedCodes: readonly(selectedCodes),
     catalogueStatus: readonly(catalogueStatus),
-    historicalLevels: readonly(historicalLevels),
-    historyLoading: readonly(historyLoading),
-    currentMeasurements: currentData.measurements,
+    historicalLevels: historyData.readings,
+    historyLoading: historyData.loading,
+    historyLoadingCodes: historyData.loadingCodes,
+    currentMeasurements: currentData.readings,
     currentLoading: currentData.loading,
+    currentLoadingCodes: currentData.loadingCodes,
     maxSelectedDams,
     setSelectedCodes,
     removeSelectedCode,

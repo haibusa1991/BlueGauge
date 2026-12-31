@@ -259,6 +259,57 @@ describe('dam and period state', () => {
     expect(dams.historicalLevels.value).toEqual({ BATAK: { [yesterday]: 0 } })
   })
 
+  it('keeps in-flight readings for retained dams and merges out-of-order responses', async () => {
+    const { dams } = setup()
+    await flushPromises()
+
+    const latest = Promise.withResolvers<Response>()
+    const historical = Promise.withResolvers<Response>()
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input), 'http://localhost')
+      if (url.searchParams.get('dam') === 'ISKAR,BATAK') {
+        return url.pathname === latestPath ? latest.promise : historical.promise
+      }
+      return responseFor(input)
+    })
+
+    dams.setSelectedCodes(['ISKAR', 'BATAK'])
+    await nextTick()
+    const firstBatch = measurementRequests()
+    expect(firstBatch).toHaveLength(2)
+
+    dams.setSelectedCodes(['ISKAR', 'SRECHENSKA_BARA'])
+    await flushPromises()
+
+    expect(firstBatch.every(({ signal }) => signal?.aborted === false)).toBe(true)
+    expect(measurementQueries().slice(2)).toEqual(
+      expect.arrayContaining([
+        { path: latestPath, dam: 'SRECHENSKA_BARA' },
+        { path: historicalPath, dam: 'SRECHENSKA_BARA', from: yesterday, to: yesterday },
+      ]),
+    )
+    expect(measurementRequests()).toHaveLength(4)
+    expect(dams.currentLoadingCodes.value).toEqual(['ISKAR'])
+    expect(dams.historyLoadingCodes.value).toEqual(['ISKAR'])
+    expect(dams.currentMeasurements.value).toEqual({ SRECHENSKA_BARA: measurement })
+    expect(dams.historicalLevels.value).toEqual({ SRECHENSKA_BARA: { [yesterday]: 0 } })
+
+    latest.resolve(Response.json({ ISKAR: measurement, BATAK: measurement }))
+    historical.resolve(Response.json({ ISKAR: { [yesterday]: 50 }, BATAK: { [yesterday]: 80 } }))
+    await flushPromises()
+
+    expect(dams.currentMeasurements.value).toEqual({
+      ISKAR: measurement,
+      SRECHENSKA_BARA: measurement,
+    })
+    expect(dams.historicalLevels.value).toEqual({
+      ISKAR: { [yesterday]: 50 },
+      SRECHENSKA_BARA: { [yesterday]: 0 },
+    })
+    expect(dams.currentLoadingCodes.value).toEqual([])
+    expect(dams.historyLoadingCodes.value).toEqual([])
+  })
+
   it('discards a stale history response and clears loading after a failed range request', async () => {
     const { dams, period, showError } = setup()
     await flushPromises()
@@ -344,7 +395,7 @@ describe('dam and period state', () => {
     expect(dams.historicalLevels.value).toEqual({ ISKAR: { [yesterday]: 0 } })
   })
 
-  it('ignores extra response codes and clears current state when the selection is cleared', async () => {
+  it('ignores extra codes, retains omitted results and aborts pending requests on clear', async () => {
     const { dams } = setup()
     await flushPromises()
 
@@ -354,11 +405,19 @@ describe('dam and period state', () => {
     expect(dams.currentMeasurements.value).toEqual({ ISKAR: measurement })
     expect(dams.selectedCodes.value).toEqual(['ISKAR', 'BATAK'])
 
-    const pending = Promise.withResolvers<Response>()
-    fetchMock.mockReturnValueOnce(pending.promise)
     dams.setSelectedCodes(['BATAK'])
     await nextTick()
-    expect(dams.currentLoading.value).toBe(true)
+    expect(measurementRequests()).toHaveLength(2)
+    expect(dams.currentMeasurements.value).toEqual({})
+    expect(dams.historicalLevels.value).toEqual({ BATAK: { [yesterday]: 0 } })
+
+    const pendingLatest = Promise.withResolvers<Response>()
+    const pendingHistory = Promise.withResolvers<Response>()
+    fetchMock.mockReturnValueOnce(pendingLatest.promise).mockReturnValueOnce(pendingHistory.promise)
+    dams.setSelectedCodes(['BATAK', 'SRECHENSKA_BARA'])
+    await nextTick()
+    expect(dams.currentLoadingCodes.value).toEqual(['SRECHENSKA_BARA'])
+    expect(dams.historyLoadingCodes.value).toEqual(['SRECHENSKA_BARA'])
 
     dams.setSelectedCodes([])
     await nextTick()
@@ -367,10 +426,13 @@ describe('dam and period state', () => {
     expect(requests.slice(2).every(({ signal }) => signal?.aborted)).toBe(true)
     expect(dams.currentLoading.value).toBe(false)
 
-    pending.reject(new Error('Aborted'))
+    pendingLatest.resolve(Response.json({ SRECHENSKA_BARA: measurement }))
+    pendingHistory.resolve(Response.json({ SRECHENSKA_BARA: { [yesterday]: 45 } }))
     await flushPromises()
     expect(dams.currentMeasurements.value).toEqual({})
+    expect(dams.historicalLevels.value).toEqual({})
     expect(dams.currentLoading.value).toBe(false)
+    expect(dams.historyLoading.value).toBe(false)
   })
 
   it('reports a catalogue failure without requesting measurements or replacing saved choices', async () => {

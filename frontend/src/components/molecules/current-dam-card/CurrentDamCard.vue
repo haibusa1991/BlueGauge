@@ -118,10 +118,11 @@ const trend = computed(() => {
       />
     </div>
 
-    <div v-if="data.loading" class="card-skeleton" aria-hidden="true">
-      <OnyxSkeleton class="skeleton-line" />
-      <OnyxSkeleton class="skeleton-filling" />
-      <OnyxSkeleton class="skeleton-line" />
+    <div v-if="data.loading" class="card-values card-skeleton" aria-hidden="true">
+      <div v-for="row in 4" :key="row">
+        <OnyxSkeleton class="skeleton-label" />
+        <OnyxSkeleton class="skeleton-value" :class="{ 'skeleton-filling': row === 1 }" />
+      </div>
     </div>
     <dl v-else class="card-values">
       <div>
@@ -150,7 +151,13 @@ const trend = computed(() => {
         </dd>
       </div>
     </dl>
-    <dl v-if="!data.loading" class="card-values volume-values">
+    <div v-if="data.loading" class="card-values volume-values" aria-hidden="true">
+      <div v-for="column in 3" :key="column">
+        <OnyxSkeleton class="skeleton-label" />
+        <OnyxSkeleton class="skeleton-value" />
+      </div>
+    </div>
+    <dl v-else class="card-values volume-values">
       <div>
         <dt>{{ labels.totalVolume }}</dt>
         <dd>{{ formatVolume(data.measurement?.totalVolume) }}</dd>
@@ -200,8 +207,7 @@ const trend = computed(() => {
   flex-shrink: 0;
 }
 
-.card-values,
-.card-skeleton {
+.card-values {
   display: grid;
   gap: var(--onyx-spacing-sm);
   margin: 0;
@@ -247,13 +253,23 @@ const trend = computed(() => {
   flex-shrink: 0;
 }
 
-.skeleton-line {
+.skeleton-label,
+.skeleton-value {
+  margin-block: 0.25rem;
+}
+
+.skeleton-label {
+  block-size: 0.75rem;
+  inline-size: 65%;
+}
+
+.skeleton-value {
   block-size: 1rem;
-  inline-size: 75%;
+  inline-size: 85%;
 }
 
 .skeleton-filling {
-  block-size: 2rem;
+  block-size: 1.5rem;
   inline-size: 50%;
 }
 </style>

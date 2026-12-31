@@ -130,6 +130,27 @@ describe('HistoricalDamCard', () => {
     expect(card.findAll('.history-reading')).toHaveLength(0)
   })
 
+  it('keeps loaded daily readings visible while another dam is loading', async () => {
+    const card = mountCard()
+    const day = '2026-12-02'
+    const dailyValues = () => card.findAll('.history-reading dd').map((value) => value.text())
+
+    await card.setProps({
+      range: { from: day, to: day },
+      dams: [dams[1], { ...dams[3], loading: true }],
+      loading: true,
+    })
+    expect(dailyValues()).toEqual(['0.00%', ''])
+    expect(card.findAll('.history-reading-skeleton')).toHaveLength(1)
+
+    await card.setProps({
+      dams: [dams[1], { ...dams[3], historicalLevels: { [day]: 72.31 } }],
+      loading: false,
+    })
+    expect(dailyValues()).toEqual(['0.00%', '72.31%'])
+    expect(card.find('.history-reading-skeleton').exists()).toBe(false)
+  })
+
   it('keeps the period visible while loading and shows the empty state when no history is returned', async () => {
     const card = mountCard()
 
