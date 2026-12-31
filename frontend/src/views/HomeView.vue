@@ -29,7 +29,7 @@ const {
   catalogue,
   selectedCodes,
   catalogueStatus,
-  measurements,
+  historicalLevels,
   historyLoading,
   currentMeasurements,
   currentLoading,
@@ -83,7 +83,7 @@ const historicalDams = computed(() =>
     code,
     name: damNames.value[code] ?? code,
     colour: colours.value[code],
-    historicalLevels: measurements.value[code]?.historicalLevels,
+    historicalLevels: historicalLevels.value[code],
   })),
 )
 </script>

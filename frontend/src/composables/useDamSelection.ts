@@ -1,7 +1,7 @@
-import { computed, onMounted, onScopeDispose, readonly, ref, shallowRef, watch } from 'vue'
+import { onMounted, onScopeDispose, readonly, ref, shallowRef, watch } from 'vue'
 
-import { getDamCodes, getDamData } from '@/services/dams'
-import type { DamDataResponse } from '@/services/dams'
+import { getDamCodes, getHistoricalDamData } from '@/services/dams'
+import type { HistoricalDamDataResponse } from '@/services/dams'
 
 import { preferenceStorageKeys } from './useCookieConsent'
 import type { PreferenceStorage } from './useCookieConsent'
@@ -39,24 +39,10 @@ export function createDamSelection(
   const catalogue = ref<string[]>([])
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
-  const historicalMeasurements = shallowRef<DamDataResponse>({})
-  const historicalLoading = ref(false)
+  const historicalLevels = shallowRef<HistoricalDamDataResponse>({})
+  const historyLoading = ref(false)
   const catalogueRequest = new AbortController()
   const currentData = useCurrentDamData(selectedCodes)
-  const historicalRangeMatchesCurrent = computed(() => {
-    const date = currentData.requestedDate.value
-    const range = period.dates.value
-
-    return date !== undefined && range?.from === date && range.to === date
-  })
-  const measurements = computed(() =>
-    historicalRangeMatchesCurrent.value
-      ? currentData.measurements.value
-      : historicalMeasurements.value,
-  )
-  const historyLoading = computed(() =>
-    historicalRangeMatchesCurrent.value ? currentData.loading.value : historicalLoading.value,
-  )
 
   onMounted(async () => {
     try {
@@ -115,8 +101,8 @@ export function createDamSelection(
     async ([codes, , from, to], [previousCodes], onCleanup) => {
       if (catalogueStatus.value !== 'ready') return
 
-      historicalMeasurements.value = {}
-      historicalLoading.value = false
+      historicalLevels.value = {}
+      historyLoading.value = false
 
       try {
         if (codes !== previousCodes) {
@@ -127,25 +113,22 @@ export function createDamSelection(
         // The selections stay active for the session when storage is unavailable.
       }
 
-      // Today's request belongs to the cards so period changes cannot abort it.
-      if (!codes.length || !from || !to || historicalRangeMatchesCurrent.value) return
+      if (!codes.length || !from || !to) return
 
       const request = new AbortController()
       onCleanup(() => request.abort())
-      historicalLoading.value = true
+      historyLoading.value = true
 
       try {
-        const data = await getDamData(codes, { from, to }, request.signal)
+        const data = await getHistoricalDamData(codes, { from, to }, request.signal)
 
-        if (!request.signal.aborted) historicalMeasurements.value = data
+        if (!request.signal.aborted) historicalLevels.value = data
       } catch {
-        // Measurements stay empty until the next successful request.
+        // Historical levels stay empty until the next successful request.
       } finally {
-        if (!request.signal.aborted) historicalLoading.value = false
+        if (!request.signal.aborted) historyLoading.value = false
       }
     },
-    // Let the current cards establish their request date first when both selections change.
-    { flush: 'post' },
   )
 
   onScopeDispose(() => catalogueRequest.abort())
@@ -154,9 +137,8 @@ export function createDamSelection(
     catalogue: readonly(catalogue),
     selectedCodes: readonly(selectedCodes),
     catalogueStatus: readonly(catalogueStatus),
-    measurements: readonly(measurements),
-    historyLoading,
-    currentDate: currentData.requestedDate,
+    historicalLevels: readonly(historicalLevels),
+    historyLoading: readonly(historyLoading),
     currentMeasurements: currentData.measurements,
     currentLoading: currentData.loading,
     maxSelectedDams,

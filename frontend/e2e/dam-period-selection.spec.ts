@@ -79,11 +79,11 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   ).toBeDisabled()
   const dam = 'ISKA,BATA,SRBA,HRSM'
   await expect
-    .poll(() => requests.filter((request) => request.dam === dam))
+    .poll(() => requests.filter(({ query }) => query.dam === dam))
     .toEqual(
       expect.arrayContaining([
-        { dam, from: today, to: today },
-        { dam, from: yesterday, to: yesterday },
+        { endpoint: 'latest', query: { dam } },
+        { endpoint: 'historical', query: { dam, from: yesterday, to: yesterday } },
       ]),
     )
 
@@ -95,7 +95,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeEnabled()
   await expect
-    .poll(() => requests.slice(-2).map((request) => request.dam))
+    .poll(() => requests.slice(-2).map(({ query }) => query.dam))
     .toEqual(['ISKA', 'ISKA'])
   await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
   const beforeClear = requests.length
@@ -118,7 +118,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   expect(requests).toHaveLength(beforeClear)
 })
 
-test('shows both skeletons and restores the dam with separate current and historical dates', async ({
+test('shows both skeletons and restores the dam with separate latest and historical requests', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
@@ -150,18 +150,22 @@ test('shows both skeletons and restores the dam with separate current and histor
   )
   await expect(page.getByRole('combobox', { name: 'Date', exact: true })).toHaveValue('12/02/2026')
   await expect
-    .poll(() => [...requests].sort((a, b) => a.from!.localeCompare(b.from!)))
-    .toEqual([
-      { dam: 'BATA', from: '2026-12-02', to: '2026-12-02' },
-      { dam: 'BATA', from: today, to: today },
-    ])
+    .poll(() => requests)
+    .toEqual(
+      expect.arrayContaining([
+        { endpoint: 'latest', query: { dam: 'BATA' } },
+        { endpoint: 'historical', query: { dam: 'BATA', from: '2026-12-02', to: '2026-12-02' } },
+      ]),
+    )
+  expect(requests).toHaveLength(2)
 })
 
 test('requests preset and custom ranges and pauses while a range is incomplete', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
-  const historicalRequests = () => requests.filter(({ from, to }) => from !== today || to !== today)
+  const historicalRequests = () =>
+    requests.filter(({ endpoint }) => endpoint === 'historical').map(({ query }) => query)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await openDashboard(page)
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })

@@ -8,7 +8,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { OnyxIcon } from 'sit-onyx'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { DamMeasurement } from '@/services/dams'
+import type { LatestDamData } from '@/services/dams'
 
 import CurrentDamCard, { type CurrentDamCardData } from '../CurrentDamCard.vue'
 
@@ -18,7 +18,7 @@ const data: CurrentDamCardData = {
   loading: false,
 }
 
-const measurement: DamMeasurement = {
+const measurement: LatestDamData = {
   currentLevel: 78.45,
   currentInflow: 12350,
   currentOutflow: 0,
@@ -26,7 +26,6 @@ const measurement: DamMeasurement = {
   currentVolume: 7845,
   deadVolume: 0,
   totalVolume: 10000,
-  historicalLevels: {},
 }
 
 enableAutoUnmount(afterEach)
@@ -86,7 +85,7 @@ describe('CurrentDamCard', () => {
   })
 
   it.each([null, 'UNKNOWN', 'constructor'])('shows no icon for the trend %s', (trend) => {
-    const reading = { ...measurement, currentTrend: trend as DamMeasurement['currentTrend'] }
+    const reading = { ...measurement, currentTrend: trend as LatestDamData['currentTrend'] }
     const card = mount(CurrentDamCard, {
       props: { data: { ...data, measurement: reading } },
     })

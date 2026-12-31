@@ -1,7 +1,7 @@
 package com.personal.bluegauge.restapi.controllers;
 
-import com.personal.bluegauge.core.services.DamData;
 import com.personal.bluegauge.core.services.DamService;
+import com.personal.bluegauge.core.services.LatestDamData;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,9 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS;
-import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.DAMS_DATA;
-import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.LAST_DATA_UPDATE;
+import static com.personal.bluegauge.restapi.configuration.RestApiRoutes.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,12 +31,18 @@ public class DamController {
 		return damService.getLastDataUpdate();
 	}
 
-	@GetMapping(DAMS_DATA)
-	public Map<String, DamData> getDamData(
+	@GetMapping(LATEST_DAM_DATA)
+	public Map<String, LatestDamData> getLatestDamData(@RequestParam("dam") @Size(min = 1, max = 4) List<String> damCodes) {
+
+		return damService.getLatestDamData(damCodes);
+	}
+
+	@GetMapping(HISTORICAL_DAM_DATA)
+	public Map<String, Map<LocalDate, Double>> getHistoricalDamData(
 			@RequestParam("dam") @Size(min = 1, max = 4) List<String> damCodes,
 			@RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
 
-		return damService.getDamData(damCodes, from, to);
+		return damService.getHistoricalDamData(damCodes, from, to);
 	}
 }
