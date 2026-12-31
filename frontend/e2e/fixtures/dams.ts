@@ -22,6 +22,7 @@ const measurements: Record<string, Partial<LatestDamData>> = {
     currentInflow: 0,
     currentOutflow: 0,
     currentTrend: 'SIDE',
+    location: '41.841,24.132',
   },
 }
 const defaultMeasurement = {

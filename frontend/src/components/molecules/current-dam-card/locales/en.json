@@ -6,6 +6,10 @@
   "outflow": "Average daily outflow",
   "flowValue": "{value} m³/s",
   "trend": "Trend",
+  "totalVolume": "Total volume",
+  "currentVolume": "Current volume",
+  "deadVolume": "Dead volume",
+  "volumeValue": "{value} mil. m³",
   "unavailable": "Unavailable",
   "trends": {
     "UP": "Increasing",

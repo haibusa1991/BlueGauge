@@ -223,13 +223,13 @@ const historicalDams = computed(() =>
   grid-column: 1 / -1;
 }
 
-@media (min-width: 36rem) {
+@media (min-width: 40rem) {
   .current-dam-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 72rem) {
+@media (min-width: 75rem) {
   .current-dam-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
