@@ -9,11 +9,11 @@ const today = '2026-12-15'
 const yesterday = '2026-12-14'
 const viewports = [
   { width: 375, height: 667, columns: 1 },
-  { width: 575, height: 800, columns: 1 },
-  { width: 576, height: 800, columns: 2 },
+  { width: 639, height: 800, columns: 1 },
+  { width: 640, height: 800, columns: 2 },
   { width: 768, height: 1024, columns: 2 },
-  { width: 1151, height: 900, columns: 2 },
-  { width: 1152, height: 900, columns: 4 },
+  { width: 1199, height: 900, columns: 2 },
+  { width: 1200, height: 900, columns: 4 },
   { width: 1440, height: 900, columns: 4 },
 ] as const
 
@@ -181,6 +181,36 @@ for (const response of ['omitted', 'failed'] as const) {
   })
 }
 
+test('shows all three reported volumes in millions of cubic metres in either language', async ({
+  page,
+}) => {
+  await mockDamApi(page, {
+    latest: (route) =>
+      route.fulfill({
+        json: {
+          ISKA: {
+            currentLevel: 78.45,
+            currentInflow: 12350,
+            currentOutflow: 8200,
+            currentTrend: 'UP',
+            totalVolume: 655_300_000,
+            currentVolume: 514_032_105,
+            deadVolume: 87_200_010,
+          },
+        },
+      }),
+  })
+  await restoreSelection(page, ['ISKA'])
+  await openDashboard(page)
+
+  const volumes = page.locator('.current-dam-card .volume-values dd')
+  await expect(volumes).toHaveText(['655.3 mil. m³', '514.032105 mil. m³', '87.20001 mil. m³'])
+
+  await page.locator('.language-selector').getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Български', exact: true }).click()
+  await expect(volumes).toHaveText(['655,3 млн. м³', '514,032105 млн. м³', '87,20001 млн. м³'])
+})
+
 test('wraps volumes and truncates the name as the dam card gets narrower', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await mockDamApi(page)
@@ -209,9 +239,11 @@ test('wraps volumes and truncates the name as the dam card gets narrower', async
     expect(layout, `card width ${width}`).toEqual(volumesPerRow)
   }
 
-  const heading = grid.getByRole('heading', { name: 'Golyam Beglik–Shiroka Polyana' })
+  const damName = 'Golyam Beglik–Shiroka Polyana'
+  const heading = grid.getByRole('heading', { name: damName })
   const location = grid.getByRole('link', { name: 'Show on map' })
   await expect(heading).toHaveCSS('text-overflow', 'ellipsis')
+  await expect(heading).toHaveAttribute('title', damName)
   await expect(location).toBeVisible()
   expect(await heading.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
 
