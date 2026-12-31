@@ -45,7 +45,7 @@ for (const viewport of sizes) {
         await expect(page.locator('.brand svg')).toBeVisible()
         await expect(select).toHaveValue(language.name)
         await expect(select).toHaveAccessibleName(/\S/)
-        await expect(page.getByRole('switch')).toHaveAccessibleName(/\S/)
+        await expect(page.getByRole('switch')).toHaveAccessibleName(language.themeLabel)
         await expect(themeChooser.locator(':scope > .onyx-icon svg')).toHaveCount(2)
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(language.heading)
         await expect(page.locator('html')).toHaveAttribute('lang', language.code)
@@ -131,10 +131,11 @@ test('updates preferences live and restores both after reload', async ({ page })
     document.documentElement.dataset.loadedOnce = 'yes'
   })
 
-  for (const { code, name, heading } of languages) {
+  for (const { code, name, heading, themeLabel } of languages) {
     await select.click()
     await page.locator('.application-top-bar').getByRole('option', { name, exact: true }).click()
     await expect(select).toHaveValue(name)
+    await expect(themeSwitch).toHaveAccessibleName(themeLabel)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     await expect(page.locator('html')).toHaveAttribute('lang', code)
   }
