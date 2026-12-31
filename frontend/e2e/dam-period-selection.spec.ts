@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
+import { openDashboard } from './fixtures/consent'
 import { damCodes, mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -28,7 +29,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   const requests = await mockDamApi(page)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
   await page.setViewportSize({ width: 768, height: 900 })
-  await page.goto('/')
+  await openDashboard(page)
   const select = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
   const tags = page.locator('.selected-dams').getByRole('listitem')
@@ -76,15 +77,12 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Golyam Beglik–Shiroka Polyana', exact: true }),
   ).toBeDisabled()
-  const dam = 'ISKA,BATA,SRBA,HRSM'
-  await expect
-    .poll(() => requests.filter((request) => request.dam === dam))
-    .toEqual(
-      expect.arrayContaining([
-        { dam, from: today, to: today },
-        { dam, from: yesterday, to: yesterday },
-      ]),
-    )
+  const expectedRequests = ['ISKA', 'BATA', 'SRBA', 'HRSM'].flatMap((dam) => [
+    { endpoint: 'latest', query: { dam } },
+    { endpoint: 'historical', query: { dam, from: yesterday, to: yesterday } },
+  ])
+  await expect.poll(() => requests).toHaveLength(expectedRequests.length)
+  expect(requests).toEqual(expect.arrayContaining(expectedRequests))
 
   for (const name of ['Hristo Smirnenski', 'Srechenska Bara', 'Batak']) {
     await page.getByRole('option', { name, exact: true }).click()
@@ -93,10 +91,9 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   await expect(
     page.getByRole('option', { name: 'Aleksandar Stamboliyski', exact: true }),
   ).toBeEnabled()
-  await expect
-    .poll(() => requests.slice(-2).map((request) => request.dam))
-    .toEqual(['ISKA', 'ISKA'])
   await expect(cards.getByRole('heading')).toHaveText(['Iskar'])
+  await expect(cards.locator('.filling-value')).toHaveText(['78.45%'])
+  expect(requests).toHaveLength(expectedRequests.length)
   const beforeClear = requests.length
 
   await select.press('Escape')
@@ -117,7 +114,7 @@ test('starts empty, enforces four dams and shows Onyx validation when cleared', 
   expect(requests).toHaveLength(beforeClear)
 })
 
-test('shows both skeletons and restores the dam with separate current and historical dates', async ({
+test('shows both skeletons and restores the dam with separate latest and historical requests', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
@@ -134,7 +131,7 @@ test('shows both skeletons and restores the dam with separate current and histor
   })
 
   try {
-    await page.goto('/')
+    await openDashboard(page)
     await expect(
       page.locator('.selection-controls .onyx-form-element-v2__content-skeleton'),
     ).toHaveCount(2)
@@ -149,20 +146,24 @@ test('shows both skeletons and restores the dam with separate current and histor
   )
   await expect(page.getByRole('combobox', { name: 'Date', exact: true })).toHaveValue('12/02/2026')
   await expect
-    .poll(() => [...requests].sort((a, b) => a.from!.localeCompare(b.from!)))
-    .toEqual([
-      { dam: 'BATA', from: '2026-12-02', to: '2026-12-02' },
-      { dam: 'BATA', from: today, to: today },
-    ])
+    .poll(() => requests)
+    .toEqual(
+      expect.arrayContaining([
+        { endpoint: 'latest', query: { dam: 'BATA' } },
+        { endpoint: 'historical', query: { dam: 'BATA', from: '2026-12-02', to: '2026-12-02' } },
+      ]),
+    )
+  expect(requests).toHaveLength(2)
 })
 
 test('requests preset and custom ranges and pauses while a range is incomplete', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
-  const historicalRequests = () => requests.filter(({ from, to }) => from !== today || to !== today)
+  const historicalRequests = () =>
+    requests.filter(({ endpoint }) => endpoint === 'historical').map(({ query }) => query)
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
-  await page.goto('/')
+  await openDashboard(page)
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
   const period = page.getByRole('combobox', { name: 'Period', exact: true })
   const picker = page.locator('.onyx-date-picker-v2')
@@ -192,9 +193,8 @@ test('requests preset and custom ranges and pauses while a range is incomplete',
 
   await chooseOption(page, dam, 'Iskar')
   await dam.press('Escape')
-  await expect
-    .poll(historicalRequests)
-    .toEqual([{ dam: 'ISKA', from: '2026-12-08', to: '2026-12-14' }])
+  await expect.poll(historicalRequests).toEqual([{ dam: 'ISKA', from: '2026-12-08', to: today }])
+  await expect(page.locator('.historical-dam-card canvas')).toBeVisible()
 
   await chooseOption(page, period, 'Custom day')
   await toggleCalendar.click()
@@ -250,7 +250,7 @@ test('keeps an empty selector and shows one toast when the dam catalogue fails',
   const requests = await mockDamApi(page)
   await page.route('**/api/v1/dams', (route) => route.fulfill({ status: 503 }))
   await seedVersionedStorage(page, { 'bluegauge.locale': 'en' })
-  await page.goto('/')
+  await openDashboard(page)
 
   await expect(page.getByText('Something went wrong.', { exact: true })).toBeVisible()
   const dam = page.getByRole('combobox', { name: 'Dams', exact: true })
@@ -277,7 +277,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
           customPeriod: { from: '2026-12-01', to: '2026-12-08' },
         }),
       })
-      await page.goto('/')
+      await openDashboard(page)
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       const tags = page.locator('.selected-dams').getByRole('listitem')
       await expect(tags).toHaveCount(4)
@@ -293,6 +293,7 @@ for (const [locale, damLabel, periodLabel] of languageLabels) {
           .getByRole('combobox', { name: damLabel, exact: true })
           .boundingBox())!
         const period = (await page
+          .locator('.period-selector')
           .getByRole('combobox', { name: periodLabel, exact: true })
           .boundingBox())!
         if (width === 375) {

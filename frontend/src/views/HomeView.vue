@@ -9,9 +9,11 @@ import DamSelector, { type DamSelectorData } from '@/components/molecules/dam-se
 import HistoricalPeriodSelector, {
   type HistoricalPeriodSelectorData,
 } from '@/components/molecules/historical-period-selector/HistoricalPeriodSelector.vue'
+import { useCookieConsent } from '@/composables/useCookieConsent'
 import { useDamPresentation } from '@/composables/useDamPresentation'
-import { useDamSelection } from '@/composables/useDamSelection'
-import { usePeriodSelection } from '@/composables/usePeriodSelection'
+import { createDamSelection } from '@/composables/useDamSelection'
+import { useErrorToast } from '@/composables/useErrorToast'
+import { createPeriodSelection } from '@/composables/usePeriodSelection'
 import { usePreferences } from '@/composables/usePreferences'
 import { messages } from '@/i18n/messages'
 
@@ -20,17 +22,24 @@ const HistoricalDamCard = defineAsyncComponent(
 )
 
 const { locale } = usePreferences()
+const { storage } = useCookieConsent()
+const { showError } = useErrorToast()
+const periodSelection = createPeriodSelection(storage)
 const {
   catalogue,
   selectedCodes,
   catalogueStatus,
-  measurements,
+  historicalLevels,
   historyLoading,
+  historyLoadingCodes,
   currentMeasurements,
-  currentLoading,
+  currentLoadingCodes,
   maxSelectedDams,
   setSelectedCodes,
-} = useDamSelection()
+  removeSelectedCode,
+} = createDamSelection(periodSelection, storage, () => {
+  showError(messages[locale.value].dams.catalogueError)
+})
 const { options, colours } = useDamPresentation(catalogue, selectedCodes, locale, maxSelectedDams)
 
 const damSelectorData = computed<DamSelectorData>(() => ({
@@ -53,14 +62,14 @@ const currentDamCards = computed<{ code: string; data: CurrentDamCardData }[]>((
       name: damNames.value[code] ?? code,
       colour: colours.value[code],
       locale: locale.value,
-      loading: currentLoading.value,
+      loading: currentLoadingCodes.value.includes(code),
       measurement: currentMeasurements.value[code],
     },
   })),
 )
 
 const { id, dates, customDay, customRange, pickerMax, setPeriod, setCustomDay, setCustomRange } =
-  usePeriodSelection()
+  periodSelection
 
 const historicalPeriodSelectorData = computed<HistoricalPeriodSelectorData>(() => ({
   period: id.value,
@@ -76,7 +85,8 @@ const historicalDams = computed(() =>
     code,
     name: damNames.value[code] ?? code,
     colour: colours.value[code],
-    historicalLevels: measurements.value[code]?.historicalLevels,
+    loading: historyLoadingCodes.value.includes(code),
+    historicalLevels: historicalLevels.value[code],
   })),
 )
 </script>
@@ -114,7 +124,12 @@ const historicalDams = computed(() =>
         {{ messages[locale].dams.latestReadingsHeading }}
       </OnyxHeadline>
 
-      <CurrentDamCard v-for="{ code, data } in currentDamCards" :key="code" :data="data" />
+      <CurrentDamCard
+        v-for="{ code, data } in currentDamCards"
+        :key="code"
+        :data="data"
+        @remove="removeSelectedCode(code)"
+      />
     </div>
 
     <HistoricalDamCard
@@ -210,13 +225,13 @@ const historicalDams = computed(() =>
   grid-column: 1 / -1;
 }
 
-@media (min-width: 36rem) {
+@media (min-width: 40rem) {
   .current-dam-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 72rem) {
+@media (min-width: 75rem) {
   .current-dam-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

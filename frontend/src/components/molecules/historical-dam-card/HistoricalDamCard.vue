@@ -47,8 +47,7 @@ const { canFullscreen, isFullscreen, toggleFullscreen } = useElementFullscreen(f
 })
 const showFullscreenButton = computed(
   () =>
-    isFullscreen.value ||
-    (canFullscreen.value && !props.loading && !singleDay.value && plottedDams.value.length > 0),
+    isFullscreen.value || (canFullscreen.value && !singleDay.value && plottedDams.value.length > 0),
 )
 </script>
 
@@ -60,10 +59,7 @@ const showFullscreenButton = computed(
     :aria-busy="loading"
   >
     <header class="history-heading">
-      <div class="history-heading-text">
-        <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
-        <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
-      </div>
+      <OnyxHeadline :id="titleId" is="h2">{{ labels.title }}</OnyxHeadline>
       <OnyxIconButton
         v-if="showFullscreenButton"
         :icon="isFullscreen ? iconFullscreenExit : iconFullscreen"
@@ -73,16 +69,19 @@ const showFullscreenButton = computed(
         density="compact"
         @click="toggleFullscreen"
       />
+      <p :id="periodId" class="onyx-text history-period">{{ periodLabel }}</p>
     </header>
 
-    <OnyxSkeleton v-if="loading" class="history-skeleton" aria-hidden="true" />
-    <dl v-else-if="singleDay" class="history-readings">
+    <dl v-if="singleDay" class="history-readings">
       <div v-for="dam in dayReadings" :key="dam.code" class="history-reading">
         <dt class="history-dam">
           <span class="history-colour" :style="{ '--dam-colour': dam.colour }" aria-hidden="true" />
           <span>{{ dam.name }}</span>
         </dt>
-        <dd>{{ dam.value }}</dd>
+        <dd>
+          <OnyxSkeleton v-if="dam.loading" class="history-reading-skeleton" aria-hidden="true" />
+          <template v-else>{{ dam.value }}</template>
+        </dd>
       </div>
     </dl>
     <template v-else-if="plottedDams.length">
@@ -102,32 +101,28 @@ const showFullscreenButton = computed(
         />
       </div>
     </template>
+    <OnyxSkeleton v-else-if="loading" class="history-skeleton" aria-hidden="true" />
     <p v-else class="onyx-text" role="status">{{ labels.empty }}</p>
   </OnyxCard>
 </template>
 
 <style scoped>
 .historical-dam-card {
+  --history-chart-height: clamp(17rem, 42vw, 25rem);
   margin-block-start: var(--onyx-spacing-lg);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
 .history-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--onyx-spacing-xs) var(--onyx-spacing-md);
-}
-
-.history-heading-text {
   display: grid;
-  min-inline-size: 0;
-  gap: var(--onyx-spacing-2xs);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--onyx-spacing-2xs) var(--onyx-spacing-md);
 }
 
 .history-period {
+  grid-column: 1 / -1;
   color: var(--onyx-color-text-icons-neutral-medium);
 }
 
@@ -158,6 +153,11 @@ const showFullscreenButton = computed(
   font-variant-numeric: tabular-nums;
 }
 
+.history-reading-skeleton {
+  block-size: 1rem;
+  inline-size: 3.5rem;
+}
+
 .history-legend {
   display: flex;
   flex-wrap: wrap;
@@ -183,7 +183,7 @@ const showFullscreenButton = computed(
 
 .history-chart {
   position: relative;
-  block-size: clamp(17rem, 42vw, 25rem);
+  block-size: var(--history-chart-height);
 }
 
 .historical-dam-card:fullscreen {
@@ -200,6 +200,6 @@ const showFullscreenButton = computed(
 }
 
 .history-skeleton {
-  block-size: 5rem;
+  block-size: calc(var(--history-chart-height) + var(--onyx-spacing-md) + 1lh);
 }
 </style>

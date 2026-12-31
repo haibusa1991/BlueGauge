@@ -2,6 +2,7 @@ import { devices, expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { iconFullscreen, iconFullscreenExit } from '@sit-onyx/icons'
 
+import { openDashboard } from './fixtures/consent'
 import { mockDamApi } from './fixtures/dams'
 import { seedVersionedStorage } from './fixtures/storage'
 
@@ -66,13 +67,13 @@ async function observeCanvas(page: Page) {
   })
 }
 
-test('draws translated axes and tooltips, redraws the theme and shares today’s request', async ({
+test('draws translated axes and tooltips, redraws the theme and fetches today’s history', async ({
   page,
 }) => {
   const requests = await mockDamApi(page)
   await restoreHistory(page, ['BATA'])
   await observeCanvas(page)
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   const legend = card.locator('.history-legend')
@@ -83,8 +84,8 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await expect(canvas).toHaveAttribute('data-drawn-text', /Filling level/)
   expect(requests).toEqual(
     expect.arrayContaining([
-      { dam: 'BATA', from: today, to: today },
-      { dam: 'BATA', ...range },
+      { endpoint: 'latest', query: { dam: 'BATA' } },
+      { endpoint: 'historical', query: { dam: 'BATA', ...range } },
     ]),
   )
   const swatch = legend.locator('.history-colour')
@@ -109,7 +110,7 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
 
   await page.locator('.language-selector').getByRole('combobox').click()
   await page.getByRole('option', { name: 'Български', exact: true }).click()
-  await expect(card.getByRole('heading')).toHaveText('Нива на запълване за периода')
+  await expect(card.getByRole('heading')).toHaveText('Нива за периода')
   await expect(legend).toHaveText('Батак')
   await hoverLastPoint()
   await expect(canvas).toHaveAttribute('data-drawn-text', /3 декември 2026 г\.\nБатак\n0,00%/)
@@ -126,7 +127,11 @@ test('draws translated axes and tooltips, redraws the theme and shares today’s
   await picker.getByRole('button', { name: 'Toggle selection popover', exact: true }).click()
   await picker.getByRole('button', { name: 'Tuesday, December 15, 2026' }).click()
   await expect(card.locator('.history-reading dd')).toHaveText('64.82%')
-  expect(requests).toHaveLength(3)
+  expect(requests).toHaveLength(4)
+  expect(requests.at(-1)).toEqual({
+    endpoint: 'historical',
+    query: { dam: 'BATA', from: today, to: today },
+  })
   await choosePeriod(page, 'Custom period')
   await expect(canvas).toBeVisible()
 })
@@ -136,36 +141,13 @@ for (const outcome of ['empty', 'failure'] as const) {
     outcome === 'failure' ? 'the history request fails' : 'selected dams have no history'
   test(`keeps current measurements visible when ${scenario}`, async ({ page }) => {
     await restoreHistory(page, ['BATA'])
-    await mockDamApi(page, (route, query) => {
-      if (query.get('from') === range.from) {
+    await mockDamApi(page, {
+      historical(route) {
         if (outcome === 'failure') return route.fulfill({ status: 503 })
-        return route.fulfill({
-          json: {
-            BATA: {
-              currentLevel: 64.82,
-              currentInflow: 4500,
-              currentOutflow: 6750,
-              currentTrend: null,
-              currentVolume: 6482,
-              deadVolume: 0,
-              totalVolume: 10000,
-              historicalLevels: {},
-            },
-            ISKA: {
-              currentLevel: 78.45,
-              currentInflow: 12350,
-              currentOutflow: 8200,
-              currentTrend: 'UP',
-              currentVolume: 7845,
-              deadVolume: 0,
-              totalVolume: 10000,
-              historicalLevels: { '2026-12-01': 78.15 },
-            },
-          },
-        })
-      }
+        return route.fulfill({ json: { BATA: {} } })
+      },
     })
-    await page.goto('/')
+    await openDashboard(page)
 
     await expect(page.locator('.current-dam-card .filling-value')).toHaveText('64.82%')
     const card = page.locator('.historical-dam-card')
@@ -182,7 +164,7 @@ test('switches fullscreen icons and restores the chart size on either exit path'
 }) => {
   await mockDamApi(page)
   await restoreHistory(page, ['BATA'])
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   const canvas = card.locator('canvas')
@@ -204,6 +186,15 @@ test('switches fullscreen icons and restores the chart size on either exit path'
   await expect(canvas).toBeVisible()
   await expect(enter).toHaveText('')
   await expect(enter.locator('.onyx-icon')).toHaveJSProperty('innerHTML', enterIcon)
+  const headingBounds = (await card.getByRole('heading').boundingBox())!
+  const buttonBounds = (await enter.boundingBox())!
+  const periodBounds = (await period.boundingBox())!
+  const headingCenter = headingBounds.y + headingBounds.height / 2
+  const buttonCenter = buttonBounds.y + buttonBounds.height / 2
+  expect(buttonBounds.x).toBeGreaterThanOrEqual(headingBounds.x + headingBounds.width)
+  expect(Math.abs(buttonCenter - headingCenter)).toBeLessThan(1)
+  expect(periodBounds.y).toBeGreaterThanOrEqual(buttonBounds.y + buttonBounds.height)
+
   const inlineHeight = await canvasHeight()
   const inlinePeriod = await period.innerText()
 
@@ -233,7 +224,7 @@ test('keeps the chart inline when fullscreen is unavailable', async ({ page }) =
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
   })
-  await page.goto('/')
+  await openDashboard(page)
 
   const card = page.locator('.historical-dam-card')
   await expect(card.locator('canvas')).toBeVisible()
@@ -260,7 +251,7 @@ test.describe('mobile fullscreen orientation', () => {
       }, outcome)
       const pageErrors: Error[] = []
       page.on('pageerror', (error) => pageErrors.push(error))
-      await page.goto('/')
+      await openDashboard(page)
 
       const card = page.locator('.historical-dam-card')
       const enter = card.getByRole('button', { name: 'На цял екран', exact: true })
@@ -282,7 +273,7 @@ for (const locale of ['en', 'bg'] as const) {
     test(`fits a four-dam chart in ${locale} and ${theme} mode`, async ({ page }) => {
       await mockDamApi(page)
       await restoreHistory(page, ['SRBA', 'HRSM', 'ALST', 'GBSP'], locale, theme)
-      await page.goto('/')
+      await openDashboard(page)
       const card = page.locator('.historical-dam-card')
       const canvas = card.locator('canvas')
       const legend = card.locator('.history-legend li')

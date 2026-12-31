@@ -1,7 +1,7 @@
 type DamTrend = 'UP' | 'DOWN' | 'SIDE' | 'OVERFLOW'
 
 /** Levels are percentages from 0 to 100, volumes are in m³, and flows are in L/s. */
-export interface DamMeasurement {
+export interface LatestDamData {
   currentLevel: number | null
   currentInflow: number | null
   currentOutflow: number | null
@@ -9,7 +9,7 @@ export interface DamMeasurement {
   currentVolume: number
   deadVolume: number
   totalVolume: number
-  historicalLevels: Partial<Record<string, number>>
+  location?: string | null
 }
 
 export interface DamDateRange {
@@ -17,7 +17,9 @@ export interface DamDateRange {
   to: string
 }
 
-export type DamDataResponse = Partial<Record<string, DamMeasurement>>
+export type LatestDamDataResponse = Partial<Record<string, LatestDamData>>
+export type HistoricalDamLevels = Partial<Record<string, number>>
+export type HistoricalDamDataResponse = Partial<Record<string, HistoricalDamLevels>>
 
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
@@ -47,11 +49,16 @@ export async function getLastUpdate(signal: AbortSignal): Promise<string | undef
   }
 }
 
-export function getDamData(
+export function getLatestDamData(codes: readonly string[], signal: AbortSignal) {
+  const query = new URLSearchParams({ dam: codes.join(',') })
+  return fetchJson<LatestDamDataResponse>(`/api/v1/dams/latest-data?${query}`, signal)
+}
+
+export function getHistoricalDamData(
   codes: readonly string[],
   { from, to }: DamDateRange,
   signal: AbortSignal,
 ) {
   const query = new URLSearchParams({ dam: codes.join(','), from, to })
-  return fetchJson<DamDataResponse>(`/api/v1/dams/data?${query}`, signal)
+  return fetchJson<HistoricalDamDataResponse>(`/api/v1/dams/historical-data?${query}`, signal)
 }

@@ -40,6 +40,7 @@ const emit = defineEmits<{
         <ThemeChooser
           class="onyx-grid-span-2 theme"
           :theme="theme"
+          :locale="locale"
           @change="emit('changeTheme', $event)"
         />
       </div>

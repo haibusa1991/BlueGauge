@@ -1,20 +1,20 @@
-import { computed, inject, onMounted, onScopeDispose, readonly, ref, shallowRef, watch } from 'vue'
-import type { InjectionKey } from 'vue'
+import { computed, onMounted, onScopeDispose, readonly, ref, watch } from 'vue'
 
-import { getDamCodes, getDamData } from '@/services/dams'
-import type { DamDataResponse } from '@/services/dams'
+import { getDamCodes, getHistoricalDamData, getLatestDamData } from '@/services/dams'
 
-import { useCurrentDamData } from './useCurrentDamData'
+import { preferenceStorageKeys } from './useCookieConsent'
+import type { PreferenceStorage } from './useCookieConsent'
+import { useDamReadings } from './useDamReadings'
 import type { createPeriodSelection } from './usePeriodSelection'
 
-const storageKey = 'bluegauge.damCodes'
+const storageKey = preferenceStorageKeys.damCodes
 const maxSelectedDams = 4
 
 type CatalogueStatus = 'loading' | 'ready' | 'empty' | 'error'
 
-function restoreDamCodes(catalogue: string[]) {
+function restoreDamCodes(storage: PreferenceStorage, catalogue: string[]) {
   try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null')
+    const stored: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null')
 
     if (Array.isArray(stored)) {
       if (stored.length === 0) return []
@@ -32,29 +32,26 @@ function restoreDamCodes(catalogue: string[]) {
 
 export function createDamSelection(
   period: ReturnType<typeof createPeriodSelection>,
+  storage: PreferenceStorage,
   showCatalogueError: () => void,
 ) {
   const catalogue = ref<string[]>([])
   const selectedCodes = ref<string[]>([])
   const catalogueStatus = ref<CatalogueStatus>('loading')
-  const historicalMeasurements = shallowRef<DamDataResponse>({})
-  const historicalLoading = ref(false)
   const catalogueRequest = new AbortController()
-  const currentData = useCurrentDamData(selectedCodes)
-  const historicalRangeMatchesCurrent = computed(() => {
-    const date = currentData.requestedDate.value
-    const range = period.dates.value
 
-    return date !== undefined && range?.from === date && range.to === date
+  const fromDate = computed(() => period.dates.value?.from)
+  const toDate = computed(() => period.dates.value?.to)
+  const loadHistory = computed(() => {
+    const from = fromDate.value
+    const to = toDate.value
+    if (!from || !to) return
+
+    return (codes: readonly string[], signal: AbortSignal) =>
+      getHistoricalDamData(codes, { from, to }, signal)
   })
-  const measurements = computed(() =>
-    historicalRangeMatchesCurrent.value
-      ? currentData.measurements.value
-      : historicalMeasurements.value,
-  )
-  const historyLoading = computed(() =>
-    historicalRangeMatchesCurrent.value ? currentData.loading.value : historicalLoading.value,
-  )
+  const currentData = useDamReadings(selectedCodes, () => getLatestDamData)
+  const historyData = useDamReadings(selectedCodes, loadHistory)
 
   onMounted(async () => {
     try {
@@ -68,7 +65,7 @@ export function createDamSelection(
         return
       }
 
-      const saved = restoreDamCodes(codes)
+      const saved = restoreDamCodes(storage, codes)
       const restored = saved !== undefined && period.restore()
       if (!restored) period.refreshToday()
 
@@ -108,42 +105,24 @@ export function createDamSelection(
     period.refreshToday()
   }
 
-  watch(
-    [selectedCodes, period.id, () => period.dates.value?.from, () => period.dates.value?.to],
-    async ([codes, , from, to], [previousCodes], onCleanup) => {
-      if (catalogueStatus.value !== 'ready') return
+  function removeSelectedCode(code: string) {
+    setSelectedCodes(selectedCodes.value.filter((selectedCode) => selectedCode !== code))
+  }
 
-      historicalMeasurements.value = {}
-      historicalLoading.value = false
+  watch(
+    [selectedCodes, period.id, fromDate, toDate],
+    ([codes, , from, to], [previousCodes]) => {
+      if (catalogueStatus.value !== 'ready') return
 
       try {
         if (codes !== previousCodes) {
-          window.localStorage.setItem(storageKey, JSON.stringify(codes))
+          storage.setItem(storageKey, JSON.stringify(codes))
         }
         if (from && to) period.persist()
       } catch {
         // The selections stay active for the session when storage is unavailable.
       }
-
-      // Today's request belongs to the cards so period changes cannot abort it.
-      if (!codes.length || !from || !to || historicalRangeMatchesCurrent.value) return
-
-      const request = new AbortController()
-      onCleanup(() => request.abort())
-      historicalLoading.value = true
-
-      try {
-        const data = await getDamData(codes, { from, to }, request.signal)
-
-        if (!request.signal.aborted) historicalMeasurements.value = data
-      } catch {
-        // Measurements stay empty until the next successful request.
-      } finally {
-        if (!request.signal.aborted) historicalLoading.value = false
-      }
     },
-    // Let the current cards establish their request date first when both selections change.
-    { flush: 'post' },
   )
 
   onScopeDispose(() => catalogueRequest.abort())
@@ -152,25 +131,14 @@ export function createDamSelection(
     catalogue: readonly(catalogue),
     selectedCodes: readonly(selectedCodes),
     catalogueStatus: readonly(catalogueStatus),
-    measurements: readonly(measurements),
-    historyLoading,
-    currentDate: currentData.requestedDate,
-    currentMeasurements: currentData.measurements,
+    historicalLevels: historyData.readings,
+    historyLoading: historyData.loading,
+    historyLoadingCodes: historyData.loadingCodes,
+    currentMeasurements: currentData.readings,
     currentLoading: currentData.loading,
+    currentLoadingCodes: currentData.loadingCodes,
     maxSelectedDams,
     setSelectedCodes,
+    removeSelectedCode,
   }
-}
-
-export const damSelectionKey: InjectionKey<ReturnType<typeof createDamSelection>> =
-  Symbol('BlueGauge dam selection')
-
-export function useDamSelection() {
-  const selection = inject(damSelectionKey)
-
-  if (!selection) {
-    throw new Error('BlueGauge dam selection has not been provided.')
-  }
-
-  return selection
 }

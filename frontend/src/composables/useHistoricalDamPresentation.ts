@@ -3,7 +3,7 @@ import type { ChartOptions } from 'chart.js'
 import { computed, shallowRef, watch } from 'vue'
 
 import type { Locale } from '@/i18n/languages'
-import type { DamDateRange, DamMeasurement } from '@/services/dams'
+import type { DamDateRange, HistoricalDamLevels } from '@/services/dams'
 
 import { usePreferences } from './usePreferences'
 
@@ -11,7 +11,8 @@ interface HistoricalDam {
   code: string
   name: string
   colour?: string
-  historicalLevels?: DamMeasurement['historicalLevels']
+  loading?: boolean
+  historicalLevels?: HistoricalDamLevels
 }
 
 export interface HistoricalDamPresentation {
@@ -81,6 +82,7 @@ export function useHistoricalDamPresentation(
         code: dam.code,
         name: dam.name,
         colour: dam.colour,
+        loading: dam.loading,
         value: isReading(level) ? levelFormat.value.format(level) : getLabels().unavailable,
       }
     }),

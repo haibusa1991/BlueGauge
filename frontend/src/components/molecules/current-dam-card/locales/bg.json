@@ -1,9 +1,15 @@
 {
+  "locate": "Виж на картата",
+  "remove": "Премахни „{dam}“ от избора",
   "filling": "Запълненост",
   "inflow": "Среднодневен приток",
   "outflow": "Среднодневен отток",
   "flowValue": "{value} м³/с",
   "trend": "Тенденция",
+  "totalVolume": "Общ обем",
+  "currentVolume": "Текущ обем",
+  "deadVolume": "Мъртъв обем",
+  "volumeValue": "{value} млн. м³",
   "unavailable": "Няма данни",
   "trends": {
     "UP": "Повишение",

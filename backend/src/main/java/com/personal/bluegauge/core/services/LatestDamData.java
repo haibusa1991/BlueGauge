@@ -1,9 +1,6 @@
 package com.personal.bluegauge.core.services;
 
-import java.time.LocalDate;
-import java.util.Map;
-
-public record DamData(
+public record LatestDamData(
 		Double currentLevel,
 		Double currentInflow,
 		Double currentOutflow,
@@ -11,5 +8,5 @@ public record DamData(
 		Integer currentVolume,
 		Integer deadVolume,
 		Integer totalVolume,
-		Map<LocalDate, Double> historicalLevels) {
+		String location) {
 }

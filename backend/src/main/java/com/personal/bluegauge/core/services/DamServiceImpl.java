@@ -8,9 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,38 +32,47 @@ public class DamServiceImpl implements DamService {
     }
 
     @Override
-    public Map<String, DamData> getDamData(List<String> damCodes, LocalDate from, LocalDate to) {
-        List<HistoricalLevel> historicalLevels = dailyDamDataRepository.findLevelsByDamCodesAndDateRange(damCodes, from, to);
-        Map<String, Map<LocalDate, Double>> levelsByDam = new HashMap<>();
-        for (HistoricalLevel reading : historicalLevels) {
-            double level = calculateLevelPercentage(reading.getVolume(), reading.getTotalVolume());
-            levelsByDam.computeIfAbsent(reading.getDamCode(), _ -> new HashMap<>())
-                    .put(reading.getDate(), level);
-        }
+    public Map<String, Map<LocalDate, Double>> getHistoricalDamData(List<String> damCodes, LocalDate from, LocalDate to) {
 
-        List<LatestReading> latestReadings = dailyDamDataRepository.findLatestByDamCodes(damCodes);
-        Map<String, DamData> dataByDam = new HashMap<>();
+        Map<String, Map<LocalDate, Double>> levelsByDam = dailyDamDataRepository
+                .findLevelsByDamCodesAndDateRange(damCodes, from, to)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        HistoricalLevel::getDamCode,
+                        Collectors.toMap(
+                                HistoricalLevel::getDate,
+                                reading -> calculateLevelPercentage(reading.getVolume(), reading.getTotalVolume())
+                        )
+                ));
 
-        for (LatestReading reading : latestReadings) {
-            String damCode = reading.getDamCode();
-            int currentVolume = reading.getCurrentVolume();
-            int totalVolume = reading.getTotalVolume();
+		return damCodes
+                .stream()
+				.distinct()
+				.collect(Collectors.toMap(
+						Function.identity(),
+						damCode -> levelsByDam.getOrDefault(damCode, Map.of())
+				));
+    }
 
-            DamData damData = new DamData(
-                    calculateLevelPercentage(currentVolume, totalVolume),
-                    reading.getInflow(),
-                    reading.getOutflow(),
-                    reading.getTrend(),
-                    currentVolume,
-                    reading.getDeadVolume(),
-                    totalVolume,
-                    levelsByDam.getOrDefault(damCode, Map.of())
-            );
+    @Override
+    public Map<String, LatestDamData> getLatestDamData(List<String> damCodes) {
 
-            dataByDam.put(damCode, damData);
-        }
-
-        return dataByDam;
+        return dailyDamDataRepository
+                .findLatestByDamCodes(damCodes)
+                .stream()
+                .collect(Collectors.toMap(
+                        LatestReading::getDamCode,
+                        reading -> new LatestDamData(
+                                calculateLevelPercentage(reading.getCurrentVolume(), reading.getTotalVolume()),
+                                reading.getInflow(),
+                                reading.getOutflow(),
+                                reading.getTrend(),
+                                reading.getCurrentVolume(),
+                                reading.getDeadVolume(),
+                                reading.getTotalVolume(),
+                                reading.getLocation()
+                        )
+                ));
     }
 
     private double calculateLevelPercentage(int volume, int totalVolume) {

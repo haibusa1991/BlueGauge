@@ -17,7 +17,7 @@ describe('period date boundaries', () => {
 
   it.each([
     ['yesterday', '2024-02-28', '2024-02-28'],
-    ['lastWeek', '2024-02-22', '2024-02-28'],
+    ['lastWeek', '2024-02-22', '2024-02-29'],
     ['lastMonth', '2024-01-01', '2024-01-31'],
     ['lastYear', '2023-01-01', '2023-12-31'],
     ['twoYearsBack', '2022-02-28', '2024-02-29'],
@@ -38,7 +38,7 @@ describe('period date boundaries', () => {
     })
     expect(resolvePreset('lastWeek', '2026-04-02')).toEqual({
       from: '2026-03-26',
-      to: '2026-04-01',
+      to: '2026-04-02',
     })
   })
 

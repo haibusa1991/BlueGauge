@@ -1,12 +1,23 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+import { consentStorageKey, openDashboard } from './fixtures/consent'
 import { mockDamApi } from './fixtures/dams'
 import { applicationVersion, seedVersionedStorage } from './fixtures/storage'
 
 const languages = [
-  { code: 'bg', name: 'Български', heading: 'Нива на язовирите и водни потоци' },
-  { code: 'en', name: 'English', heading: 'Dam levels and water flow' },
+  {
+    code: 'bg',
+    name: 'Български',
+    heading: 'Нива на язовирите и водни потоци',
+    themeLabel: 'Смяна на темата',
+  },
+  {
+    code: 'en',
+    name: 'English',
+    heading: 'Dam levels and water flow',
+    themeLabel: 'Switch theme',
+  },
 ] as const
 
 const sizes = [
@@ -34,7 +45,7 @@ for (const viewport of sizes) {
           'bluegauge.locale': language.code,
           'bluegauge.theme': theme,
         })
-        await page.goto('/')
+        await openDashboard(page)
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
         const brand = page.getByText('BlueGauge', { exact: true })
@@ -44,7 +55,7 @@ for (const viewport of sizes) {
         await expect(page.locator('.brand svg')).toBeVisible()
         await expect(select).toHaveValue(language.name)
         await expect(select).toHaveAccessibleName(/\S/)
-        await expect(page.getByRole('switch')).toHaveAccessibleName(/\S/)
+        await expect(page.getByRole('switch')).toHaveAccessibleName(language.themeLabel)
         await expect(themeChooser.locator(':scope > .onyx-icon svg')).toHaveCount(2)
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(language.heading)
         await expect(page.locator('html')).toHaveAttribute('lang', language.code)
@@ -121,7 +132,7 @@ for (const viewport of sizes) {
 
 test('updates preferences live and restores both after reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/')
+  await openDashboard(page)
   const select = languagePicker(page)
   const themeSwitch = page.getByRole('switch')
   await expect(select).toHaveValue('Български')
@@ -130,10 +141,11 @@ test('updates preferences live and restores both after reload', async ({ page })
     document.documentElement.dataset.loadedOnce = 'yes'
   })
 
-  for (const { code, name, heading } of languages) {
+  for (const { code, name, heading, themeLabel } of languages) {
     await select.click()
     await page.locator('.application-top-bar').getByRole('option', { name, exact: true }).click()
     await expect(select).toHaveValue(name)
+    await expect(themeSwitch).toHaveAccessibleName(themeLabel)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     await expect(page.locator('html')).toHaveAttribute('lang', code)
   }
@@ -164,16 +176,20 @@ for (const version of [null, '0.9.0']) {
       localStorage.setItem('bluegauge.theme', 'dark')
       localStorage.setItem('bluegauge.damCodes', JSON.stringify(['ISKA']))
       localStorage.setItem('bluegauge.historicalPeriod', JSON.stringify({ id: 'lastWeek' }))
+      localStorage.setItem('another-app.preference', 'keep')
     }, version)
-    await page.goto('/')
+    await openDashboard(page)
 
     await expect(languagePicker(page)).toHaveValue('Български')
     await expect(page.getByRole('switch')).not.toBeChecked()
     await expect(page.locator('.current-dam-card')).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Период', exact: true })).toHaveValue('Вчера')
-    expect(await page.evaluate(() => localStorage.getItem('bluegauge.version'))).toBe(
-      applicationVersion,
-    )
+    expect(
+      await page.evaluate(() => [
+        localStorage.getItem('bluegauge.version'),
+        localStorage.getItem('another-app.preference'),
+      ]),
+    ).toEqual([applicationVersion, 'keep'])
   })
 }
 
@@ -183,7 +199,7 @@ test('falls back from invalid preferences and follows the system theme', async (
     'bluegauge.theme': 'sepia',
   })
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
+  await openDashboard(page)
   await expect(languagePicker(page)).toHaveValue('Български')
   await expect(page.getByRole('switch')).not.toBeChecked()
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -191,7 +207,7 @@ test('falls back from invalid preferences and follows the system theme', async (
 })
 
 test('supports keyboard selection, dismissal, and theme switching', async ({ page }) => {
-  await page.goto('/')
+  await openDashboard(page)
   const select = languagePicker(page)
   await expect(select).toHaveAccessibleName('Език')
   const themeSwitch = page.getByRole('switch')
@@ -220,13 +236,17 @@ test('supports keyboard selection, dismissal, and theme switching', async ({ pag
 })
 
 test('shows a localized dismissible error when preferences cannot be saved', async ({ page }) => {
-  await page.addInitScript((version) => {
-    localStorage.setItem('bluegauge.version', version)
-    localStorage.setItem('bluegauge.locale', 'en')
-    Storage.prototype.setItem = () => {
-      throw new DOMException('Storage unavailable', 'QuotaExceededError')
-    }
-  }, applicationVersion)
+  await page.addInitScript(
+    ({ version, consentKey }) => {
+      localStorage.setItem('bluegauge.version', version)
+      localStorage.setItem('bluegauge.locale', 'en')
+      localStorage.setItem(consentKey, 'true')
+      Storage.prototype.setItem = () => {
+        throw new DOMException('Storage unavailable', 'QuotaExceededError')
+      }
+    },
+    { version: applicationVersion, consentKey: consentStorageKey },
+  )
   await page.emulateMedia({ colorScheme: 'light' })
   await page.clock.install()
   await page.goto('/')
@@ -244,7 +264,7 @@ test('shows a localized dismissible error when preferences cannot be saved', asy
 for (const width of [3440, 5120]) {
   test(`centers 1600 px content under a full-width top bar at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
+    await openDashboard(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('text-align', 'start')
     for (const selector of ['.app-layout', '.application-top-bar']) {
       const area = await page.locator(selector).boundingBox()
@@ -264,7 +284,7 @@ for (const width of [3440, 5120]) {
 for (const theme of ['light', 'dark'] as const) {
   test(`applies the required Onyx colours in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme })
-    await page.goto('/')
+    await openDashboard(page)
 
     const switchControl = page.getByRole('switch')
     await expect(switchControl).toBeChecked({ checked: theme === 'dark' })
@@ -329,7 +349,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('loads Source Sans 3 and scales typography with the root text size', async ({ page }) => {
-  await page.goto('/')
+  await openDashboard(page)
   const heading = page.getByRole('heading', { level: 1 })
   const select = languagePicker(page)
   const brand = page.getByText('BlueGauge', { exact: true })
