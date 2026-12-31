@@ -66,6 +66,81 @@ test('removes a dam from the dashboard selection when its latest card is closed'
   await expect(tags).toHaveText(['Batak'])
 })
 
+test('preserves the chart, existing readings and scroll position when adding or removing a dam', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1250, height: 1050 })
+  await seedVersionedStorage(page, {
+    'bluegauge.damCodes': JSON.stringify(['BATA', 'ISKA']),
+    'bluegauge.historicalPeriod': JSON.stringify({ id: 'lastWeek' }),
+    'bluegauge.locale': 'en',
+  })
+  const requests = await mockDamApi(page)
+  const addedReadings = Promise.withResolvers<void>()
+  await page.route('**/api/v1/dams/{latest,historical}-data?*', async (route) => {
+    const codes = new URL(route.request().url()).searchParams.get('dam')?.split(',')
+    if (codes?.includes('HRSM')) await addedReadings.promise
+    await route.fallback()
+  })
+  await openDashboard(page)
+
+  const cards = page.locator('.current-dam-card')
+  const filling = cards.locator('.filling-value')
+  const history = page.locator('.historical-dam-card')
+  const canvas = history.locator('canvas')
+  const legend = history.locator('.history-legend li')
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  await expect(filling).toHaveText(['64.82%', '78.45%'])
+  await expect(legend).toHaveText(['Batak', 'Iskar'])
+  const originalCanvas = await canvas.elementHandle()
+  const isOriginalCanvas = () =>
+    canvas.evaluate((element, original) => element === original, originalCanvas)
+
+  await page.evaluate(() => document.fonts.ready.then(() => window.scrollTo(0, 150)))
+  const selector = page.getByRole('combobox', { name: 'Dams', exact: true })
+  await selector.click()
+  const option = page.getByRole('option', { name: 'Hristo Smirnenski', exact: true })
+  await option.scrollIntoViewIfNeeded()
+  const scrollBeforeAdd = await scrollY()
+  expect(scrollBeforeAdd).toBeGreaterThan(0)
+  try {
+    await option.click()
+    await expect(cards.last()).toHaveAttribute('aria-busy', 'true')
+    await expect(history).toHaveAttribute('aria-busy', 'true')
+    await expect(filling).toHaveText(['64.82%', '78.45%'])
+    await expect(legend).toHaveText(['Batak', 'Iskar'])
+    expect(await isOriginalCanvas()).toBe(true)
+    expect(await scrollY()).toBe(scrollBeforeAdd)
+  } finally {
+    addedReadings.resolve()
+  }
+
+  await expect(filling).toHaveText(['64.82%', '78.45%', '72.31%'])
+  await expect(legend).toHaveText(['Batak', 'Iskar', 'Hristo Smirnenski'])
+  expect(requests.slice(2)).toHaveLength(2)
+  expect(requests.slice(2)).toEqual(
+    expect.arrayContaining([
+      { endpoint: 'latest', query: { dam: 'HRSM' } },
+      { endpoint: 'historical', query: { dam: 'HRSM', from: '2026-12-08', to: today } },
+    ]),
+  )
+
+  await selector.press('Escape')
+  const remove = cards.getByRole('button', { name: 'Remove Iskar from selection' })
+  await remove.evaluate((button) => {
+    window.scrollTo(0, window.scrollY + button.getBoundingClientRect().top - 30)
+  })
+  const scrollBeforeRemove = await scrollY()
+  expect(scrollBeforeRemove).toBeGreaterThan(0)
+  await remove.click()
+
+  await expect(filling).toHaveText(['64.82%', '72.31%'])
+  await expect(legend).toHaveText(['Batak', 'Hristo Smirnenski'])
+  expect(await isOriginalCanvas()).toBe(true)
+  expect(await scrollY()).toBe(scrollBeforeRemove)
+  expect(requests).toHaveLength(4)
+})
+
 test('keeps the latest cards independent of the historical period, including today', async ({
   page,
 }) => {
